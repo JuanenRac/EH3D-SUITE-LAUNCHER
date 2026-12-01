@@ -303,8 +303,17 @@ impl Project {
     /// Puts in the list a file that was hashed before; one already in it, or one that is not what was hashed any more, is an error.
     fn insert_prepared(&mut self, ready: Prepared) -> Result<(), String> {
         let rel = &ready.layer.path;
-        if self.layers.iter().any(|l| l.path == *rel) {
-            return Err(format!("{rel}: already in the project"));
+        // the same rule as when the list is read: paths that differ only in case are one file on Windows and on macOS, and
+        // the second one would be dropped by the next reading
+        let key = rel.to_lowercase();
+        if let Some(there) = self.layers.iter().find(|l| l.path.to_lowercase() == key) {
+            if there.path == *rel {
+                return Err(format!("{rel}: already in the project"));
+            }
+            return Err(format!(
+                "{rel}: already in the project as {} (the names differ only in case)",
+                there.path
+            ));
         }
         if stamp_of(&ready.abs)? != ready.stamp {
             return Err(format!(
@@ -529,6 +538,22 @@ pub fn remove_layer_from_file(file: &Path, layer: &str) -> Result<usize, String>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_file_whose_path_differs_only_in_case_is_not_added() {
+        let dir = std::env::temp_dir().join(format!("eh3d-launcher-case-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("top.gtl"), "one").unwrap();
+        // on Windows and macOS this is the same file; elsewhere it is a second one
+        fs::write(dir.join("TOP.gtl"), "two").unwrap();
+        let mut p = Project::new("P").unwrap();
+        p.add_layer(&dir, &dir.join("top.gtl")).unwrap();
+        let e = p.add_layer(&dir, &dir.join("TOP.gtl")).unwrap_err();
+        assert!(e.contains("differ only in case"), "{e}");
+        assert_eq!(p.layers.len(), 1);
+        assert_eq!(Project::from_json(&p.to_json()).unwrap(), p);
+        fs::remove_dir_all(&dir).unwrap();
+    }
 
     #[test]
     fn a_file_that_changes_after_it_was_hashed_is_not_added() {
