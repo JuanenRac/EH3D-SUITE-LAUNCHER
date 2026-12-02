@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.1.0] - Maintenance updates
+
 - **A layer that differs only in case from one in the project is refused (fix):** `add-layer` and the window added `TOP.gtl` beside `top.gtl` and said the project had one file more, and the next reading dropped it, as the reading takes the two for one file, so the next change wrote the list without it. 1 new test.
 
 ## [0.0.9] - Third-party notices in every package
