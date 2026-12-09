@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The validation of the repository refuses the address of a real machine of the workshop:** `tools/ci_validate.py` (the shared copy) fails when a tracked file holds it and asks for an address of the documentation range (192.0.2.0/24).
+
 ## [0.1.0] - Maintenance updates
 
 - **A layer that differs only in case from one in the project is refused (fix):** `add-layer` and the window added `TOP.gtl` beside `top.gtl` and said the project had one file more, and the next reading dropped it, as the reading takes the two for one file, so the next change wrote the list without it. 1 new test.
