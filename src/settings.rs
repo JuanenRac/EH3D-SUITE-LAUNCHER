@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-SUITE-LAUNCHER - src/settings.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The settings that a person may change, read from the lines of `launcher.cfg` (the file that also holds `workspace`): the language, how many times a failed program is
 //! started again, the waiting time between starts and the size of the window. A key that is not here is left to the other readers of the file; a value that makes no sense
 //! is an error that names the line, never a value that only looks right.

@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-SUITE-LAUNCHER - src/limit.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Reading a file with a limit of size: the manifests, the list of recent projects and the settings are read only when they are not larger than the limit (`max_file_mib` of
 //! `launcher.cfg` for the first two), so that a file by mistake does not fill the memory. Every refusal starts with a code that does not change (`file_too_large`,
 //! `file_unreadable`, `file_not_text`), followed by the name of the file.

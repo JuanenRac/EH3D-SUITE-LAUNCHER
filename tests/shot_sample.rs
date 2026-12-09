@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-SUITE-LAUNCHER - tests/shot_sample.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The samples of the repository are what the pictures of the window show: the folder of programs and the project list must load in the window of a picture, which reads and
 //! writes nothing of the person's files.
 

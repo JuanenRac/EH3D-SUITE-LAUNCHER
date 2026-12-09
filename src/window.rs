@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-SUITE-LAUNCHER - src/window.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The state of the window, without any screen: the programs found, the recent projects, the project that is open, what was last said to the person and the programs that are
 //! running. The screen (`gui`, built with the `gui` feature) only draws this and passes on what the person does, so everything here is tested as plain code. Every check is the
 //! one the command line makes (the same functions of the library), and an error is the message of the library.

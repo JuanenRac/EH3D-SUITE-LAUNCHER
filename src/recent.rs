@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-SUITE-LAUNCHER - src/recent.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The list of recent projects: one path per line, the newest first, no path twice, at most `MAX_RECENT`.
 
 use crate::limit;

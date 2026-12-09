@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-SUITE-LAUNCHER - tests/read_limit.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The size limit of the files the launcher reads: a manifest or a list of recent projects within `max_file_mib` is read, a bigger one is refused with a code and its name.
 
 use eh3d_suite_launcher::limit::{read_text_limited, NOT_TEXT, TOO_LARGE, UNREADABLE};

@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-SUITE-LAUNCHER - tests/behaviour.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Tests of the behaviour of the launcher at the exact edge of each limit: the settings, the size limit of what is read, the file browser, the arguments of the window,
 //! the words of the eight languages, the restart policy, the manifests of the programs, the list of recent projects and the project list. Damaged input is refused, never a panic.
 

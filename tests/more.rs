@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-SUITE-LAUNCHER - tests/more.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! More tests: how files are told apart, the versions that are compared, the list of recent projects, and the project files that are damaged or hold files outside their folder.
 
 use eh3d_suite_launcher::project::{

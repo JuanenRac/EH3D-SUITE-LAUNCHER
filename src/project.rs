@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-SUITE-LAUNCHER - src/project.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The project list (`.eh3dlist`; the files that older versions wrote as `.eh3dproj` are still read): a JSON document with the name of the project, the files it uses (each with its kind and its SHA-256) and the work zero.
 //! The files stay where they are; the project says which ones and checks that they have not changed.
 
