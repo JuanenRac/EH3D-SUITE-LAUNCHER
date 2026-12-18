@@ -99,7 +99,7 @@ pub fn supervise_with(
                 signalled: false,
             });
         }
-        // a program that the operator ended on purpose (a signal) or that refused its arguments (1, 2) is not started again: only a crash is
+        // a program that the operator ended on purpose (a signal) or that refused what it was asked (1: a check not passed or a failure of the work; 2: a wrong use) is not started again: only a crash is
         if !restarts_after(code) || runs > policy.max_restarts {
             return Ok(Outcome {
                 runs,

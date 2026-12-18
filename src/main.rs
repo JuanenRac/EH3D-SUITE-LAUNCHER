@@ -219,7 +219,23 @@ fn main() -> ExitCode {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("error: {e}");
-            ExitCode::from(1)
+            ExitCode::from(if is_usage(&e) { 2 } else { 1 })
         }
     }
+}
+
+/// Whether an error is a wrong use of the command line (an unknown command or option, a value that does not make sense or something a command needs that is
+/// missing), which ends with 2; every other error is a failure of the work (a file that cannot be read or written), which ends with 1.
+fn is_usage(message: &str) -> bool {
+    const USAGE: [&str; 7] = [
+        "unknown ",
+        "(see help)",
+        "unexpected argument",
+        " needs ",
+        "is not a number",
+        " must be ",
+        "is given twice",
+    ];
+    // a missing configuration file is a failure of the setup, not a wrong use of the command
+    !message.contains("configuration file") && USAGE.iter().any(|m| message.contains(m))
 }
