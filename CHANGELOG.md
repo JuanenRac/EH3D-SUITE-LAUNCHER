@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- The third-party notices list every dependency of this version again.
+
 - A packed project with a name that carries a drive letter or a colon is refused on every system, not only on Windows.
 
 - The workflows fetch EH3D-COMMON beside the repository, which the project files need to build.
