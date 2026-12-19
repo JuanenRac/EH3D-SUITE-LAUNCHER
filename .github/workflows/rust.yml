@@ -34,6 +34,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Check out EH3D-COMMON beside this repository
+        shell: bash
+        env:
+          SIBLING_REFS: "EH3D-COMMON=v0.4.9"
+        run: git -c advice.detachedHead=false clone --quiet --depth 1 --branch "${SIBLING_REFS#EH3D-COMMON=}" "https://github.com/${GITHUB_REPOSITORY_OWNER}/EH3D-COMMON.git" ../EH3D-COMMON
       - name: Rust toolchain
         shell: bash
         run: rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)" --profile minimal --component rustfmt,clippy

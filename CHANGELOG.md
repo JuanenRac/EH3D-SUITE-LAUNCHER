@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- The workflows fetch EH3D-COMMON beside the repository, which the project files need to build.
+
 ## [0.1.1] - A project can be packed with its files into one .eh3d archive and unpacked
 
 - **The exit codes follow the one convention of the suite (changes exit codes):** an unknown command, or something a command needs that is missing, now ends with 2 (it was 1, like every error); a failure of the work, such as a file that cannot be read, stays 1. The supervision does not start again a program that ends with 1 or 2, as before, which now reads a check that was not passed or a failure (1) and a wrong use (2). The README files in the eight languages say the codes and a new test checks them. Checked with the tests of the command line only.
