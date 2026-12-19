@@ -28,6 +28,19 @@
       "accent": "a",
       "rows": [
         {
+          "name": "archive.rs",
+          "desc": {
+            "en": "a project and its files packed into one .eh3d archive and unpacked",
+            "es": "un proyecto y sus ficheros empaquetados en un archivo .eh3d y desempaquetados",
+            "de": "ein Projekt und seine Dateien in einem .eh3d-Archiv gepackt und entpackt",
+            "fr": "un projet et ses fichiers empaquetés dans une archive .eh3d et dépaquetés",
+            "it": "un progetto e i suoi file impacchettati in un archivio .eh3d e spacchettati",
+            "ja": "プロジェクトとそのファイルを .eh3d アーカイブにまとめ、展開する",
+            "zh": "把项目及其文件打包成 .eh3d 压缩包并解包",
+            "pt": "um projeto e os seus ficheiros empacotados num arquivo .eh3d e desempacotados"
+          }
+        },
+        {
           "name": "browse.rs",
           "desc": {
             "en": "the list of files of the window that opens a file",

@@ -25,6 +25,8 @@ const HELP: &str = "eh3d-launcher: the hub of the EH3D Fabrication Suite
   eh3d-launcher new-project FILE.eh3dlist NAME     write an empty project list
   eh3d-launcher add-layer FILE.eh3dlist LAYER      add a file under the folder of the project (kind and SHA-256 are recorded)
   eh3d-launcher verify FILE.eh3dlist               check that the files of the project are there and unchanged
+  eh3d-launcher pack FILE.eh3dlist OUT.eh3d        put the project and its files into one .eh3d archive (a new file; the files are checked first)
+  eh3d-launcher unpack FILE.eh3d DIR               write the files of an archive into DIR with a project list project.eh3dlist (nothing is overwritten)
   eh3d-launcher recent [add FILE]                  show the recent projects, or put one at the head
 
 For list, the workspace is the folder that holds the repositories of the suite: --workspace, or the variable EH3D_WORKSPACE, or '..'.
@@ -138,6 +140,32 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             println!("added {layer} ({count} files in the project)");
             Ok(())
         }
+        "pack" => {
+            let (list, out) = (
+                args.first().ok_or("pack needs a project list")?,
+                args.get(1).ok_or("pack needs the archive to write")?,
+            );
+            let (count, notes) =
+                eh3d_suite_launcher::archive::pack(Path::new(list), Path::new(out))?;
+            for n in notes {
+                eprintln!("note: {n}");
+            }
+            println!("{count} files packed into {out}");
+            Ok(())
+        }
+        "unpack" => {
+            let (archive, dir) = (
+                args.first().ok_or("unpack needs an archive")?,
+                args.get(1).ok_or("unpack needs a folder")?,
+            );
+            let (list, count) =
+                eh3d_suite_launcher::archive::unpack(Path::new(archive), Path::new(dir))?;
+            println!(
+                "{count} files written; the project list is {}",
+                list.display()
+            );
+            Ok(())
+        }
         "verify" => {
             let file = args.first().ok_or("verify needs a project file")?;
             let root = Path::new(file)
@@ -191,7 +219,23 @@ fn main() -> ExitCode {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("error: {e}");
-            ExitCode::from(1)
+            ExitCode::from(if is_usage(&e) { 2 } else { 1 })
         }
     }
+}
+
+/// Whether an error is a wrong use of the command line (an unknown command or option, a value that does not make sense or something a command needs that is
+/// missing), which ends with 2; every other error is a failure of the work (a file that cannot be read or written), which ends with 1.
+fn is_usage(message: &str) -> bool {
+    const USAGE: [&str; 7] = [
+        "unknown ",
+        "(see help)",
+        "unexpected argument",
+        " needs ",
+        "is not a number",
+        " must be ",
+        "is given twice",
+    ];
+    // a missing configuration file is a failure of the setup, not a wrong use of the command
+    !message.contains("configuration file") && USAGE.iter().any(|m| message.contains(m))
 }

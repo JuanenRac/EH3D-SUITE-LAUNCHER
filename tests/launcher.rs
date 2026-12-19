@@ -855,7 +855,7 @@ fn the_command_line_refuses_a_layer_from_another_folder_and_a_missing_file() {
         vec!["recent", "add"],
         vec!["nonsense"],
     ] {
-        assert_eq!(cli(&envs, &args).status.code(), Some(1), "{args:?}");
+        assert_eq!(cli(&envs, &args).status.code(), Some(2), "{args:?}");
     }
 }
 
@@ -936,7 +936,7 @@ fn the_command_line_lists_only_desktop_programs_unless_asked_and_launch_explains
     );
     let nobody = cli(&envs, &["launch", "ghost"]);
     assert!(err(&nobody).contains("no such program"), "{}", err(&nobody));
-    assert_eq!(cli(&envs, &["launch"]).status.code(), Some(1));
+    assert_eq!(cli(&envs, &["launch"]).status.code(), Some(2));
 }
 
 #[test]
@@ -1141,4 +1141,21 @@ fn the_project_list_and_the_recent_list_are_written_through_a_temporary_file() {
     recent::save(&recent_file, &["a.eh3dlist".to_string()]).unwrap();
     assert!(recent_file.is_file() && !dir.join("recent.txt.tmp").exists());
     assert_eq!(recent::load(&recent_file), vec!["a.eh3dlist".to_string()]);
+}
+
+#[test]
+fn an_unknown_command_or_a_missing_argument_ends_with_2_and_a_failure_of_the_work_with_1() {
+    let data = temp("cli_exit_codes");
+    let envs = [("EH3D_LAUNCHER_DIR", data.as_path())];
+    assert_eq!(cli(&envs, &["frobnicate"]).status.code(), Some(2));
+    assert_eq!(cli(&envs, &["new-project"]).status.code(), Some(2));
+    assert_eq!(cli(&envs, &["pack"]).status.code(), Some(2));
+    let missing = data.join("none.eh3dlist");
+    assert_eq!(
+        cli(&envs, &["verify", missing.to_str().unwrap()])
+            .status
+            .code(),
+        Some(1)
+    );
+    let _ = fs::remove_dir_all(&data);
 }
