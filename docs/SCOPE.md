@@ -20,7 +20,7 @@ The hub of the suite: every repository says what it is in its `eh3d.project.json
 * No decision about a machine: starting a program does not move anything, and the limits, the interlocks and the emergency stop belong to the machine (see below).
 * No discovery of the machines of the workshop on the network yet (see `NOT_YET.md`).
 * No updating of the suite: that belongs to the updater.
-* No archive of a project: the `.eh3dlist` points at the files and does not contain them.
+* The `.eh3dlist` points at the files and does not contain them; `pack` and `unpack` make and open the `.eh3d` archive that does.
 * No claim that anything was proven on a workshop machine: the evidence of every capability is `simulator` or `host-test`.
 
 ## Where it sits

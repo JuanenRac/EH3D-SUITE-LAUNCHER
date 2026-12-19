@@ -10,7 +10,7 @@ EH3D-SUITE-LAUNCHER: finding the programs of the suite, starting them with a pro
 
 ## 2. Build and test
 
-- The repository builds on its own: its Cargo manifest has no path dependency on another repository of the suite.
+- The only path dependency on another repository of the suite is `eh3d-project` of EH3D-COMMON, which has to be beside this one.
 - Run before every commit, with the same flags as the CI: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo clippy --all-targets --features gui -- -D warnings` and `cargo test --all-targets`, `python -I tools/ci_validate.py` and `python tools/make_structure.py --check --readmes`.
 - A heavy build runs in the CI, not on a machine that is short of memory; a change that adds a file adds it to `docs/structure.json` and regenerates the tree and the picture.
 

@@ -2,7 +2,7 @@
 
 This register is the single source of the state of each capability: `STATUS.md` and the README files cite it and never state a state that it does not. A state is one of `planned`, `prototype`, `implemented` and `validated`. `validated` means that a person has run the capability on a real machine and the evidence of the manifest says `bench` or `field`; nothing here is validated, because nothing of this program has been run with the real programs of the suite on a workshop machine.
 
-The register has 30 requirements: 22 implemented, 3 prototype, 5 planned and 0 validated. By progress: 22 done, 3 partial, 1 pending and 4 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
+The register has 30 requirements: 22 implemented, 4 prototype, 4 planned and 0 validated. By progress: 22 done, 4 partial, 0 pending and 4 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
 
 ## How to read the register
 
@@ -64,7 +64,7 @@ The check is `tests/reqs.rs`: it reads this table, finds each test and fails whe
 |---|---|---|---|---|---|---|
 | SLCH-024 | The machines of the workshop are discovered on the network. | planned | blocked | none | `planned:discovery::the_machines_of_the_workshop_are_discovered` | Needs the machine-control programs to announce themselves. |
 | SLCH-025 | The updater is called from the window. | planned | blocked | none | `planned:updater::the_window_calls_the_updater` | Needs the updater to be startable with a project. |
-| SLCH-026 | A project is an archive that contains its files. | planned | pending | none | `planned:archive::a_project_travels_as_one_archive` | The project points at the files today. |
+| SLCH-026 | A project is an archive that contains its files. | prototype | partial | host-test | `archive::what_is_packed_is_unpacked_with_the_same_bytes_and_a_list_that_verifies` | `pack` puts the project list and its files into the branch `manufacturing/` of a `.eh3d` project (the job the manufacturing programs read) and `unpack` writes them out with a new list; the `.eh3dlist` itself stays the working file. Tried with invented files, and with no other program of the suite reading the archive in the test. |
 | SLCH-027 | The launcher runs the real programs of the suite in a workshop. | planned | blocked | none | `planned:workshop::the_real_programs_are_started_and_restarted_in_a_workshop` | Needs a workshop with the programs built. |
 | SLCH-028 | The window is looked at on a screen of each system. | planned | blocked | none | `planned:window_screen::the_window_matches_the_reference_picture` | Needs a person at a screen. |
 
