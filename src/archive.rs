@@ -141,6 +141,7 @@ pub fn pack(list: &Path, out: &Path) -> Result<(usize, Vec<String>), String> {
 fn stays_inside(rel: &str) -> bool {
     !rel.is_empty()
         && !rel.contains('\\')
+        && !rel.contains(':')
         && Path::new(rel)
             .components()
             .all(|c| matches!(c, Component::Normal(_)))
