@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.1.3] - Current shared library and checksum list
+
 - This release is built against EH3D-COMMON v0.5.0.
 - Releases carry a `SHA256SUMS` file with the SHA-256 of every file; the README files say so.
 
