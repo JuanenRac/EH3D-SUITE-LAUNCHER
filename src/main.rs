@@ -27,7 +27,8 @@ const HELP: &str = "eh3d-launcher: the hub of the EH3D Fabrication Suite
   eh3d-launcher verify FILE.eh3dlist               check that the files of the project are there and unchanged
   eh3d-launcher pack FILE.eh3dlist OUT.eh3d        put the project and its files into one .eh3d archive (a new file; the files are checked first)
   eh3d-launcher unpack FILE.eh3d DIR               write the files of an archive into DIR with a project list project.eh3dlist (nothing is overwritten)
-  eh3d-launcher recent [add FILE]                  show the recent projects, or put one at the head
+  eh3d-launcher open FILE.eh3d                     work on an archive: its files are unpacked beside it into NAME_files the first time, and the project list there is remembered
+  eh3d-launcher recent [add FILE]                show the recent projects, or put one at the head
 
 For list, the workspace is the folder that holds the repositories of the suite: --workspace, or the variable EH3D_WORKSPACE, or '..'.
 launch starts only the known programs of the suite, from the folder named by the line 'workspace = FULL_PATH' of launcher.cfg in the folder below.
@@ -164,6 +165,18 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                 "{count} files written; the project list is {}",
                 list.display()
             );
+            Ok(())
+        }
+        "open" => {
+            let archive = args.first().ok_or("open needs a .eh3d archive")?;
+            let (list, count, fresh) = eh3d_suite_launcher::archive::open(Path::new(archive))?;
+            let list_text = list.to_string_lossy().into_owned();
+            recent::add_with_limit(&data_dir().join("recent.txt"), &list_text, max_bytes()?)?;
+            if fresh {
+                println!("{count} files written; the project list is {list_text}");
+            } else {
+                println!("{count} files; the project list that is there is {list_text}");
+            }
             Ok(())
         }
         "verify" => {

@@ -184,3 +184,92 @@ fn the_commands_pack_and_unpack_and_say_what_they_did() {
     let (code, _, _) = run(&["unpack"]);
     assert_ne!(code, Some(0));
 }
+
+#[test]
+fn an_archive_is_opened_by_unpacking_it_beside_itself_once_and_never_written_over() {
+    use eh3d_suite_launcher::archive::{is_archive, open, working_folder};
+    let (dir, list) = job("open");
+    let out = dir.join("board.eh3d");
+    pack(&list, &out).unwrap();
+    assert!(is_archive(&out));
+    assert!(is_archive(Path::new("A.EH3D")));
+    assert!(!is_archive(Path::new("a.eh3dlist")));
+    assert!(!is_archive(Path::new("eh3d")));
+    assert_eq!(working_folder(&out), dir.join("board_files"));
+    let (opened, count, fresh) = open(&out).unwrap();
+    assert_eq!((count, fresh), (3, true));
+    assert_eq!(opened, dir.join("board_files").join("project.eh3dlist"));
+    assert!(Project::load(&opened)
+        .unwrap()
+        .verify(&dir.join("board_files"))
+        .is_empty());
+    // a file that was changed there is not written over by a second opening
+    let work = dir.join("board_files").join("layers").join("board.gtl");
+    fs::write(&work, "changed by a person").unwrap();
+    let (again, count, fresh) = open(&out).unwrap();
+    assert_eq!((again, count, fresh), (opened, 3, false));
+    assert_eq!(fs::read(&work).unwrap(), b"changed by a person");
+}
+
+#[test]
+fn something_that_is_not_an_archive_or_not_there_is_not_opened_and_nothing_is_written() {
+    use eh3d_suite_launcher::archive::open;
+    let (dir, list) = job("open_refuse");
+    let why = open(&list).unwrap_err();
+    assert!(why.contains("ends in .eh3d"), "{why}");
+    let why = open(&dir.join("missing.eh3d")).unwrap_err();
+    assert!(why.contains("not a file"), "{why}");
+    // a folder that is there without a list is refused with its files untouched
+    let out = dir.join("board.eh3d");
+    pack(&list, &out).unwrap();
+    fs::create_dir_all(dir.join("board_files").join("layers")).unwrap();
+    fs::write(
+        dir.join("board_files").join("layers").join("board.gtp"),
+        "mine",
+    )
+    .unwrap();
+    let why = open(&out).unwrap_err();
+    assert!(why.contains("already exists"), "{why}");
+    assert_eq!(
+        fs::read(dir.join("board_files").join("layers").join("board.gtp")).unwrap(),
+        b"mine"
+    );
+    // garbage with the right name is not a project
+    let junk = dir.join("junk.eh3d");
+    fs::write(&junk, b"not an archive").unwrap();
+    assert!(open(&junk).is_err());
+    assert!(!dir.join("junk_files").join("project.eh3dlist").exists());
+}
+
+#[test]
+fn the_command_open_remembers_the_list_of_an_archive() {
+    let (dir, list) = job("open_cli");
+    let out = dir.join("board.eh3d");
+    pack(&list, &out).unwrap();
+    let data = scratch("open_cli_data");
+    let run = |args: &[&str]| {
+        let o = Command::new(BIN)
+            .args(args)
+            .env("EH3D_LAUNCHER_DIR", &data)
+            .output()
+            .expect("the program runs");
+        (
+            o.status.code(),
+            String::from_utf8_lossy(&o.stdout).into_owned(),
+            String::from_utf8_lossy(&o.stderr).into_owned(),
+        )
+    };
+    let (code, stdout, stderr) = run(&["open", out.to_str().unwrap()]);
+    assert_eq!(code, Some(0), "{stderr}");
+    assert!(stdout.contains("3 files written"), "{stdout}");
+    let (code, stdout, _) = run(&["open", out.to_str().unwrap()]);
+    assert_eq!(code, Some(0));
+    assert!(stdout.contains("that is there"), "{stdout}");
+    let (code, stdout, _) = run(&["recent"]);
+    assert_eq!(code, Some(0));
+    assert_eq!(stdout.lines().count(), 1, "{stdout}");
+    assert!(stdout.contains("project.eh3dlist"), "{stdout}");
+    let (code, _, stderr) = run(&["open"]);
+    assert_ne!(code, Some(0));
+    assert!(stderr.contains(".eh3d"), "{stderr}");
+}

@@ -24,7 +24,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**Comprobación de honestidad - lo que funciona hoy:** una biblioteca Rust y un programa de línea de comandos (`eh3d-launcher`) con 238 pruebas que se ejecutan en un ordenador: encuentra los programas de la suite por sus manifiestos, los arranca y los vuelve a arrancar si fallan, guarda los proyectos recientes y escribe y comprueba el fichero de proyecto con el SHA-256 de cada fichero. Una ventana (`eh3d-launcher-gui`, compilada con la característica `gui`) está escrita y su lógica está probada, pero no se ha compilado ni mirado en una pantalla; nada se ha probado en una máquina y nada se ha comprobado con una colección de ficheros reales.
+**Comprobación de honestidad - lo que funciona hoy:** una biblioteca Rust y un programa de línea de comandos (`eh3d-launcher`) con 242 pruebas que se ejecutan en un ordenador: encuentra los programas de la suite por sus manifiestos, los arranca y los vuelve a arrancar si fallan, guarda los proyectos recientes y escribe y comprueba el fichero de proyecto con el SHA-256 de cada fichero. Una ventana (`eh3d-launcher-gui`, compilada con la característica `gui`) está escrita y su lógica está probada, pero no se ha compilado ni mirado en una pantalla; nada se ha probado en una máquina y nada se ha comprobado con una colección de ficheros reales.
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Versión | `0.1.1` |
 | Madurez | Funcional |
-| Pruebas | 238 |
+| Pruebas | 242 |
 | Pila tecnológica | Rust |
 | En hardware real | No probado: nada de esto se ha ejecutado en una máquina |
 
@@ -53,7 +53,7 @@ Cada línea es una parte de este repositorio y la luz dice hasta dónde llega ho
 |---|---|---|
 | Núcleo | 🟡 | encuentra los programas de la suite por sus manifiestos, los arranca y los vuelve a arrancar si fallan, guarda los proyectos recientes y escribe y comprueba el fichero de proyecto con el SHA-256 de cada fichero; probado en un ordenador con entradas normales y dañadas, no con una colección de ficheros reales. |
 | Línea de comandos | 🟡 | `eh3d-launcher` ejecuta las mismas funciones que la biblioteca e imprime el resultado; cada error vuelve como mensaje y un código de salida distinto de cero. |
-| Pruebas | 🟡 | 238 pruebas pasan (`cargo test`), con casos normales, casos límite y entradas dañadas, y un programa simulado que falla, se vuelve a iniciar, espera más cada vez y se abandona. |
+| Pruebas | 🟡 | 242 pruebas pasan (`cargo test`), con casos normales, casos límite y entradas dañadas, y un programa simulado que falla, se vuelve a iniciar, espera más cada vez y se abandona. |
 | Seguridad | 🟡 | Rust seguro y simple (`forbid(unsafe_code)`): nada entra en pánico con los ficheros recibidos y un valor malo es un error con su motivo; sin revisión independiente. |
 | Ventana | 🟠 | Escrita (egui, `--features gui`, programa `eh3d-launcher-gui`): los proyectos recientes, abrir o crear un proyecto, añadir y quitar sus ficheros con las comprobaciones de la línea de comandos y los programas de la suite con un botón para iniciar cada uno; su lógica está probada, pero aún no se ha compilado ni mirado en una pantalla. |
 | Hardware real | 🔴 | No probado: nada de esto se ha ejecutado en una máquina. |
@@ -111,6 +111,7 @@ eh3d-launcher add-layer FILE.eh3dlist LAYER      add a file under the folder of 
 eh3d-launcher verify FILE.eh3dlist               check that the files of the project are there and unchanged
 eh3d-launcher pack FILE.eh3dlist OUT.eh3d        put the project and its files into one .eh3d archive (a new file; the files are checked first)
 eh3d-launcher unpack FILE.eh3d DIR               write the files of an archive into DIR with a project list project.eh3dlist (nothing is overwritten)
+eh3d-launcher open FILE.eh3d                     work on an archive: its files are unpacked beside it into NAME_files the first time, and the project list there is remembered
 eh3d-launcher recent [add FILE]                  show the recent projects, or put one at the head
 eh3d-launcher-gui [--shot FILE.png ...]          the window (a build with --features gui)
 ```
@@ -137,7 +138,7 @@ Para sacar una captura de la ventana sin abrirla a mano, ejecútelo con `--shot 
 
 ## 🧪 Pruebas
 
-El conjunto tiene 238 pruebas (`cargo test`, ejecutadas en Windows y Linux en el CI). Comprueban los casos normales, los casos límite y las entradas dañadas: ficheros vacíos, basura y ficheros cortados nunca provocan un pánico. El CI ejecuta además `cargo fmt --check`, `cargo clippy` (también con `--features gui`) con las advertencias como errores y `python -I tools/ci_validate.py`.
+El conjunto tiene 242 pruebas (`cargo test`, ejecutadas en Windows y Linux en el CI). Comprueban los casos normales, los casos límite y las entradas dañadas: ficheros vacíos, basura y ficheros cortados nunca provocan un pánico. El CI ejecuta además `cargo fmt --check`, `cargo clippy` (también con `--features gui`) con las advertencias como errores y `python -I tools/ci_validate.py`.
 
 ## 🏗️ Compilación y publicación
 
@@ -210,7 +211,7 @@ EH3D-SUITE-LAUNCHER/
 
 * La ventana está escrita y su lógica está probada, pero aún no se ha compilado ni mirado en una pantalla.
 * No se ha probado en una máquina ni con una colección de ficheros reales y no ha tenido revisión independiente.
-* Todavía no descubre máquinas en la red, no mantiene la suite al día (lo hace EH3D-UPDATER) y el `.eh3dlist` es un fichero JSON que apunta a los ficheros; `pack` lo mete con sus ficheros en un archivo `.eh3d` y `unpack` los vuelve a escribir (`src/archive.rs`), probado solo con ficheros inventados.
+* Todavía no descubre máquinas en la red, no mantiene la suite al día (lo hace EH3D-UPDATER) y el `.eh3dlist` es un fichero JSON que apunta a los ficheros; `pack` lo mete con sus ficheros en un archivo `.eh3d` y `unpack` los vuelve a escribir (`src/archive.rs`), probado solo con ficheros inventados. `open` desempaqueta un archivo `.eh3d` a su lado y trabaja con su lista de proyecto.
 
 **Siguiente**
 

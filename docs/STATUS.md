@@ -12,7 +12,6 @@ The official state of each capability is in `REQUIREMENTS.md`. The register has 
 
 * How the machines of the workshop should be discovered on the network and what the launcher shows about them.
 * Whether the launcher should call the updater from its window.
-* Whether the working file of a project should be the `.eh3d` archive itself instead of a list that is packed into one.
 
 ## What it needs from other repositories
 
@@ -23,5 +22,5 @@ The official state of each capability is in `REQUIREMENTS.md`. The register has 
 ## Known technical debt and omitted tests
 
 * The window is written and its logic is tested, but it has not been looked at on a screen.
-* The `.eh3dlist` is a JSON file that points at the files; `pack` makes the archive that contains them and `unpack` writes them out, and the programs of the suite do not start from the archive yet.
+* The `.eh3dlist` is a JSON file that points at the files; `pack` makes the archive that contains them, `unpack` writes them out and `open` unpacks an archive beside itself and works on the list there; the programs of the suite do not start from the archive yet, and a change made in the folder is not written back into the archive by the launcher.
 * Tests that need a workshop or a screen are not written: the register names each as `planned:` with the test that will show it.

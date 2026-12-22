@@ -24,7 +24,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**正直さの確認 - 現在実際に動くもの：** Rust ライブラリとコマンドライン プログラム（`eh3d-launcher`）で、コンピューター上で実行される 238 件のテストがあります：マニフェストからスイートのプログラムを見つけて起動し、失敗したら再起動し、最近のプロジェクトを保持し、各ファイルの SHA-256 付きでプロジェクト ファイルを書き込み・検証します。ウィンドウ（`eh3d-launcher-gui`、`gui` 機能でビルド）は書かれ、そのロジックはテスト済みですが、ビルドも画面での確認もしていません。機械では何も試しておらず、実際のファイルの集まりでも確認していません。
+**正直さの確認 - 現在実際に動くもの：** Rust ライブラリとコマンドライン プログラム（`eh3d-launcher`）で、コンピューター上で実行される 242 件のテストがあります：マニフェストからスイートのプログラムを見つけて起動し、失敗したら再起動し、最近のプロジェクトを保持し、各ファイルの SHA-256 付きでプロジェクト ファイルを書き込み・検証します。ウィンドウ（`eh3d-launcher-gui`、`gui` 機能でビルド）は書かれ、そのロジックはテスト済みですが、ビルドも画面での確認もしていません。機械では何も試しておらず、実際のファイルの集まりでも確認していません。
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | バージョン | `0.1.1` |
 | 成熟度 | 機能する |
-| テスト | 238 |
+| テスト | 242 |
 | 技術スタック | Rust |
 | 実機での動作 | 未試験：ここにあるものは機械で動かしたことがありません |
 
@@ -53,7 +53,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|---|
 | コア | 🟡 | マニフェストからスイートのプログラムを見つけて起動し、失敗したら再起動し、最近のプロジェクトを保持し、各ファイルの SHA-256 付きでプロジェクト ファイルを書き込み・検証します。コンピューター上で通常入力と破損入力でテスト済み。実際のファイルの集まりでは未確認。 |
 | コマンドライン | 🟡 | `eh3d-launcher` はライブラリと同じ関数を実行して結果を表示します。エラーはメッセージと 0 以外の終了コードで返ります。 |
-| テスト | 🟡 | 238 件のテストが通ります（`cargo test`）。通常ケース、境界ケース、破損入力に加え、異常終了し、再起動され、そのたびに待ち時間が延び、最後に断念される模擬プログラムを含みます。 |
+| テスト | 🟡 | 242 件のテストが通ります（`cargo test`）。通常ケース、境界ケース、破損入力に加え、異常終了し、再起動され、そのたびに待ち時間が延び、最後に断念される模擬プログラムを含みます。 |
 | セキュリティ | 🟡 | 安全な Rust のみ（`forbid(unsafe_code)`）。受け取ったファイルでパニックせず、不正な値は理由付きのエラーになります。独立したレビューはありません。 |
 | ウィンドウ | 🟠 | 作成済み（egui、`--features gui`、プログラム `eh3d-launcher-gui`）：最近のプロジェクト、プロジェクトを開く／作成する、コマンドラインと同じ検証でファイルを追加・削除する、スイートのプログラムを一覧しボタンで起動する。ロジックはテスト済みですが、まだビルドも画面での確認もしていません。 |
 | 実機 | 🔴 | 未試験：ここにあるものは機械で実行したことがありません。 |
@@ -111,6 +111,7 @@ eh3d-launcher add-layer FILE.eh3dlist LAYER      add a file under the folder of 
 eh3d-launcher verify FILE.eh3dlist               check that the files of the project are there and unchanged
 eh3d-launcher pack FILE.eh3dlist OUT.eh3d        put the project and its files into one .eh3d archive (a new file; the files are checked first)
 eh3d-launcher unpack FILE.eh3d DIR               write the files of an archive into DIR with a project list project.eh3dlist (nothing is overwritten)
+eh3d-launcher open FILE.eh3d                     work on an archive: its files are unpacked beside it into NAME_files the first time, and the project list there is remembered
 eh3d-launcher recent [add FILE]                  show the recent projects, or put one at the head
 eh3d-launcher-gui [--shot FILE.png ...]          the window (a build with --features gui)
 ```
@@ -137,7 +138,7 @@ cargo run --release --features gui --bin eh3d-launcher-gui -- --shot screen.png 
 
 ## 🧪 テスト
 
-テストは 238 件あります（`cargo test`、CI では Windows と Linux で実行）。通常ケース、境界ケース、破損入力を確認し、空のファイル、ゴミデータ、途中で切れたファイルでもパニックしません。CI は `cargo fmt --check`、警告をエラーにした `cargo clippy` （`--features gui` でも）、`python -I tools/ci_validate.py` も実行します。
+テストは 242 件あります（`cargo test`、CI では Windows と Linux で実行）。通常ケース、境界ケース、破損入力を確認し、空のファイル、ゴミデータ、途中で切れたファイルでもパニックしません。CI は `cargo fmt --check`、警告をエラーにした `cargo clippy` （`--features gui` でも）、`python -I tools/ci_validate.py` も実行します。
 
 ## 🏗️ ビルドとリリース
 
@@ -210,7 +211,7 @@ EH3D-SUITE-LAUNCHER/
 
 * ウィンドウは書かれロジックはテスト済みですが、まだビルドも画面での確認もしていません。
 * 機械でも実際のファイルの集まりでも試しておらず、独立したレビューも受けていません。
-* ネットワーク上の機械はまだ検出せず、スイートの更新も行わず（EH3D-UPDATER の役目）、`.eh3dlist` はファイルを指す JSON です。`pack` はそれをファイルごと `.eh3d` アーカイブに入れ、`unpack` は書き出します（`src/archive.rs`）。作り物のファイルでしか試していません。
+* ネットワーク上の機械はまだ検出せず、スイートの更新も行わず（EH3D-UPDATER の役目）、`.eh3dlist` はファイルを指す JSON です。`pack` はそれをファイルごと `.eh3d` アーカイブに入れ、`unpack` は書き出します（`src/archive.rs`）。作り物のファイルでしか試していません。`open` は `.eh3d` アーカイブをその隣に展開し、そのプロジェクト リストで作業します。
 
 **次のステップ**
 

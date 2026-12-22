@@ -7,6 +7,7 @@
 //! running. The screen (`gui`, built with the `gui` feature) only draws this and passes on what the person does, so everything here is tested as plain code. Every check is the
 //! one the command line makes (the same functions of the library), and an error is the message of the library.
 
+use crate::archive;
 use crate::browse::{self, Browser};
 use crate::lang::{fill, Lang, Msg};
 use crate::launch::{
@@ -24,6 +25,8 @@ pub const OWN_NAME: &str = "EH3D-SUITE-LAUNCHER";
 pub const RECENT_FILE: &str = "recent.txt";
 /// The extensions the dialog offers for a project and for the files of a project.
 pub const PROJECT_EXTENSIONS: [&str; 1] = [project::EXTENSION];
+/// What the dialog of opening a project lists: the project lists and the `.eh3d` archives.
+pub const OPEN_EXTENSIONS: [&str; 2] = [project::EXTENSION, archive::ARCHIVE_EXTENSION];
 pub const LAYER_EXTENSIONS: [&str; 22] = [
     "gbr", "gtl", "gbl", "gts", "gbs", "gto", "gbo", "gtp", "gbp", "gko", "gm1", "ger", "drl",
     "ncd", "xln", "exc", "plt", "hpgl", "nc", "gcode", "pos", "csv",
@@ -387,9 +390,8 @@ impl Window {
     pub fn dialog(&self, kind: DialogKind) -> Dialog {
         let folder = self.start_folder();
         let browser = match kind {
-            DialogKind::OpenProject | DialogKind::NewProject => {
-                Browser::new(folder, &PROJECT_EXTENSIONS, false)
-            }
+            DialogKind::OpenProject => Browser::new(folder, &OPEN_EXTENSIONS, false),
+            DialogKind::NewProject => Browser::new(folder, &PROJECT_EXTENSIONS, false),
             DialogKind::AddLayer => Browser::new(folder, &LAYER_EXTENSIONS, true),
         };
         Dialog {
@@ -423,8 +425,18 @@ impl Window {
         }
     }
 
-    /// Opens a project list and puts it at the head of the recent ones.
+    /// Opens a project list and puts it at the head of the recent ones. A `.eh3d` archive is unpacked beside itself the first time (`archive::open`) and its project list is opened.
     pub fn open_project(&mut self, file: &Path) -> bool {
+        if archive::is_archive(file) {
+            return match archive::open(file) {
+                Ok((list, _, _)) => self.open_list(&list),
+                Err(e) => self.fail(e),
+            };
+        }
+        self.open_list(file)
+    }
+
+    fn open_list(&mut self, file: &Path) -> bool {
         let full = if self.ephemeral {
             // the window of a picture shows the path as it was given
             if !file.is_file() {
@@ -830,6 +842,35 @@ mod tests {
         // the dialog of the files of a project shows every file
         assert!(w.dialog(DialogKind::AddLayer).browser.show_all);
         assert!(!open.browser.show_all);
+    }
+
+    #[test]
+    fn a_project_archive_is_opened_in_the_window_through_its_unpacked_list() {
+        let (_, data, jobs) = setup("archive");
+        let mut w = english(&data);
+        assert!(w.new_project(&jobs.join("p.eh3dlist"), "Packed"));
+        let top = jobs.join("top.gtl");
+        fs::write(&top, "G04 test*").unwrap();
+        assert!(w.add_layer(&top));
+        let archive = jobs.join("p.eh3d");
+        crate::archive::pack(&jobs.join("p.eh3dlist"), &archive).unwrap();
+        let mut other = english(&data);
+        assert!(other.open_project(&archive));
+        let open = other.project.as_ref().unwrap();
+        assert_eq!(open.project.name, "Packed");
+        assert_eq!(open.project.layers.len(), 1);
+        assert!(open
+            .file
+            .ends_with(Path::new("p_files").join("project.eh3dlist")));
+        assert!(matches!(other.status, Status::Opened { files: 1, .. }));
+        // the list is what is remembered, and the dialog offers archives to open but not to create
+        assert!(other.recent[0].ends_with("project.eh3dlist"));
+        assert!(OPEN_EXTENSIONS.contains(&"eh3d"));
+        assert!(!PROJECT_EXTENSIONS.contains(&"eh3d"));
+        // a file that is not an archive with that name is refused
+        fs::write(jobs.join("bad.eh3d"), "x").unwrap();
+        assert!(!other.open_project(&jobs.join("bad.eh3d")));
+        assert!(other.status.is_problem());
     }
 
     #[test]

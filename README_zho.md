@@ -24,7 +24,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**诚实检查 - 当前真正能运行的内容：** 一个 Rust 库和一个命令行程序（`eh3d-launcher`），有 238 个在电脑上运行的测试：通过清单找到套件的程序，启动它们并在失败时重新启动，保存最近的项目，并用每个文件的 SHA-256 写入和校验项目文件。窗口（`eh3d-launcher-gui`，用 `gui` 特性构建）已编写，其逻辑已测试，但尚未构建，也没有在屏幕上看过；没有在机器上试过任何东西，也没有用大量真实文件验证过。
+**诚实检查 - 当前真正能运行的内容：** 一个 Rust 库和一个命令行程序（`eh3d-launcher`），有 242 个在电脑上运行的测试：通过清单找到套件的程序，启动它们并在失败时重新启动，保存最近的项目，并用每个文件的 SHA-256 写入和校验项目文件。窗口（`eh3d-launcher-gui`，用 `gui` 特性构建）已编写，其逻辑已测试，但尚未构建，也没有在屏幕上看过；没有在机器上试过任何东西，也没有用大量真实文件验证过。
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | 版本 | `0.1.1` |
 | 成熟度 | 可用 |
-| 测试 | 238 |
+| 测试 | 242 |
 | 技术栈 | Rust |
 | 真实硬件 | 未试过：这里的任何内容都没有在机器上运行过 |
 
@@ -53,7 +53,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|---|
 | 核心 | 🟡 | 通过清单找到套件的程序，启动它们并在失败时重新启动，保存最近的项目，并用每个文件的 SHA-256 写入和校验项目文件；已在电脑上用正常和损坏的输入测试，未用大量真实文件验证。 |
 | 命令行 | 🟡 | `eh3d-launcher` 运行与库相同的函数并打印结果；每个错误都以消息和非零退出码返回。 |
-| 测试 | 🟡 | 238 个测试通过（`cargo test`），包含正常情况、边界情况和损坏的输入，以及一个会崩溃、被重新启动、每次等待更久并最终被放弃的模拟程序。 |
+| 测试 | 🟡 | 242 个测试通过（`cargo test`），包含正常情况、边界情况和损坏的输入，以及一个会崩溃、被重新启动、每次等待更久并最终被放弃的模拟程序。 |
 | 安全 | 🟡 | 纯安全 Rust（`forbid(unsafe_code)`）：处理收到的文件时不会 panic，错误的值会返回带原因的错误；没有独立审查。 |
 | 窗口 | 🟠 | 已编写（egui，`--features gui`，程序 `eh3d-launcher-gui`）：最近的项目、打开或新建项目、用与命令行相同的检查添加和移除其文件，以及套件的程序（每个都有启动按钮）；其逻辑已测试，但尚未构建，也没有在屏幕上看过。 |
 | 真实硬件 | 🔴 | 未试过：这里的任何内容都没有在机器上运行过。 |
@@ -111,6 +111,7 @@ eh3d-launcher add-layer FILE.eh3dlist LAYER      add a file under the folder of 
 eh3d-launcher verify FILE.eh3dlist               check that the files of the project are there and unchanged
 eh3d-launcher pack FILE.eh3dlist OUT.eh3d        put the project and its files into one .eh3d archive (a new file; the files are checked first)
 eh3d-launcher unpack FILE.eh3d DIR               write the files of an archive into DIR with a project list project.eh3dlist (nothing is overwritten)
+eh3d-launcher open FILE.eh3d                     work on an archive: its files are unpacked beside it into NAME_files the first time, and the project list there is remembered
 eh3d-launcher recent [add FILE]                  show the recent projects, or put one at the head
 eh3d-launcher-gui [--shot FILE.png ...]          the window (a build with --features gui)
 ```
@@ -137,7 +138,7 @@ cargo run --release --features gui --bin eh3d-launcher-gui -- --shot screen.png 
 
 ## 🧪 测试
 
-测试套件有 238 个测试（`cargo test`，CI 在 Windows 和 Linux 上运行）。它们检查正常情况、边界情况和损坏的输入：空文件、乱码和被截断的文件绝不会 panic。CI 还运行 `cargo fmt --check`、把警告当作错误的 `cargo clippy` （也包括 `--features gui`） 以及 `python -I tools/ci_validate.py`。
+测试套件有 242 个测试（`cargo test`，CI 在 Windows 和 Linux 上运行）。它们检查正常情况、边界情况和损坏的输入：空文件、乱码和被截断的文件绝不会 panic。CI 还运行 `cargo fmt --check`、把警告当作错误的 `cargo clippy` （也包括 `--features gui`） 以及 `python -I tools/ci_validate.py`。
 
 ## 🏗️ 构建与发布
 
@@ -210,7 +211,7 @@ EH3D-SUITE-LAUNCHER/
 
 * 窗口已编写且其逻辑已测试，但尚未构建，也没有在屏幕上看过。
 * 没有在机器上试过，也没有用大量真实文件验证过，也没有独立审查。
-* 还不能发现网络上的机器，不负责保持套件为最新（由 EH3D-UPDATER 负责），`.eh3dlist` 是指向文件的 JSON 文件；`pack` 把它连同文件放进一个 `.eh3d` 压缩包，`unpack` 再把它们写出来（`src/archive.rs`），只用虚构的文件试过。
+* 还不能发现网络上的机器，不负责保持套件为最新（由 EH3D-UPDATER 负责），`.eh3dlist` 是指向文件的 JSON 文件；`pack` 把它连同文件放进一个 `.eh3d` 压缩包，`unpack` 再把它们写出来（`src/archive.rs`），只用虚构的文件试过。`open` 会把 `.eh3d` 归档解包到它旁边，并使用其项目列表工作。
 
 **下一步**
 

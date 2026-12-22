@@ -214,6 +214,48 @@ pub fn unpack(archive: &Path, dir: &Path) -> Result<(PathBuf, usize), String> {
     Ok((list, job.len()))
 }
 
+/// The extension of the project archive of the suite.
+pub const ARCHIVE_EXTENSION: &str = "eh3d";
+
+/// Whether `file` names a project archive (`.eh3d`, any case).
+pub fn is_archive(file: &Path) -> bool {
+    file.extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| e.eq_ignore_ascii_case(ARCHIVE_EXTENSION))
+}
+
+/// The folder where the files of the archive `archive` are worked on: beside it, with the name of the archive and `_files` (`board.eh3d` -> `board_files`).
+pub fn working_folder(archive: &Path) -> PathBuf {
+    let stem = archive
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("project");
+    archive.with_file_name(format!("{stem}_files"))
+}
+
+/// Opens a project archive as the project to work on (`SLCH-026`): the first time its files are unpacked into `working_folder` and the project list there is returned; later the list
+/// that is already there is returned as it is, so what was changed in the folder is never written over. Returns the project list, the number of files it holds and whether the
+/// archive was unpacked now.
+pub fn open(archive: &Path) -> Result<(PathBuf, usize, bool), String> {
+    if !is_archive(archive) {
+        return Err(format!(
+            "{}: a project archive ends in .{ARCHIVE_EXTENSION}",
+            archive.display()
+        ));
+    }
+    if !archive.is_file() {
+        return Err(format!("{}: not a file", archive.display()));
+    }
+    let dir = working_folder(archive);
+    let list = dir.join(format!("project.{}", crate::project::EXTENSION));
+    if list.is_file() {
+        let project = Project::load(&list)?;
+        return Ok((list, project.layers.len(), false));
+    }
+    let (list, count) = unpack(archive, &dir)?;
+    Ok((list, count, true))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
