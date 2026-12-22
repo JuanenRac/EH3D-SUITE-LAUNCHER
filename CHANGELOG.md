@@ -6,6 +6,8 @@ All notable changes to this project are documented here.
 
 ### Changed
 
+- Documentation: the Interfaces section of the eight READMEs lists the commands again (it showed a copy of the file tree), the descriptions of launch.rs, project.rs, recent.rs and registry.rs are real, and the quick start says that EH3D-COMMON must be cloned beside the repository
+
 - The README now starts with the name and e-mail of the author.
 
 - **The lints are the same block in every Rust repository of the suite:** `[workspace.lints.rust]` refuses unsafe code and `[workspace.lints.clippy]` denies the default groups plus `dbg_macro`, `todo` and `unimplemented`; every package takes the block with `[lints] workspace = true`.

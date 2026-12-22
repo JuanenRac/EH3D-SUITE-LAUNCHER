@@ -104,43 +104,15 @@ Comment les parties de ce dépôt s'articulent : qui l'utilise, ce qu'il contien
 La bibliothèque est `eh3d_suite_launcher` (`use eh3d_suite_launcher::...`) ; la ligne de commande est `eh3d-launcher`. Les commandes sont celles-ci ; chacune affiche son résultat sur la sortie standard et signale une erreur sur la sortie d'erreur avec un code de sortie non nul : 1 si le travail a échoué (par exemple un fichier illisible) et 2 si la ligne de commande a été mal utilisée (une commande ou une option inconnue, ou quelque chose dont une commande a besoin et qui manque). Il n'y a pas d'accès réseau.
 
 ```text
-EH3D-SUITE-LAUNCHER/
-├── src/
-│   ├── archive.rs                               un projet et ses fichiers empaquetés dans une archive .eh3d et dépaquetés
-│   ├── browse.rs                                la liste des fichiers de la fenêtre d'ouverture d'un fichier
-│   ├── gui.rs                                   la fenêtre (egui, avec la fonctionnalité gui) : dessine l'état et transmet ce que fait la personne
-│   ├── gui_main.rs                              la fenêtre comme programme à part, sans console sous Windows
-│   ├── lang.rs                                  les mots de la fenêtre dans les huit langues
-│   ├── launch.rs                                une partie de la logique
-│   ├── limit.rs                                 fichiers lus avec limite de taille, un code par refus
-│   ├── lib.rs                                   la bibliothèque : ce que chaque commande utilise
-│   ├── main.rs                                  la ligne de commande
-│   ├── project.rs                               une partie de la logique
-│   ├── recent.rs                                une partie de la logique
-│   ├── registry.rs                              une partie de la logique
-│   ├── settings.rs                              les réglages de launcher.cfg : langue, relances et taille de la fenêtre
-│   ├── shot.rs                                  le mode capture de la fenêtre (--shot) : ses arguments, lus et vérifiés sans écran
-│   └── window.rs                                l'état de la fenêtre sans écran : programmes, projets, fichiers et lancement
-├── tests/
-│   ├── launcher.rs                              tests de la bibliothèque et de la ligne de commande
-│   ├── read_limit.rs                            tests de la limite de taille des fichiers lus
-│   └── shot_sample.rs                           tests des exemples dans la fenêtre d'une capture
-├── examples/
-│   ├── workspace/                               manifestes d'exemple de programmes de la suite, à afficher dans la fenêtre d'une capture
-│   └── demo/                                    une liste de projet d'exemple avec trois fichiers et leurs sommes de contrôle
-├── docs/
-│   ├── architecture.json                        données de l'image d'Architecture
-│   └── structure.json                           données de l'image de Structure
-├── tools/                                       contrôle de la CI et du README et outils d'images
-├── images/                                      bannière et images d'Architecture et de Structure du dépôt
-├── .github/                                     workflows de CI et de publication, modèles d'issues et de pull requests
-├── eh3d.project.json                            manifeste : version, rôle, maturité et commande de compilation
-├── Cargo.toml Cargo.lock                        le workspace et ses dépendances verrouillées
-├── rust-toolchain.toml                          la toolchain Rust épinglée
-├── CHANGELOG.md                                 ce qui a changé dans chaque version
-├── SECURITY.md SUPPORT.md                       signaler une vulnérabilité et poser des questions
-├── CONTRIBUTING.md CODE_OF_CONDUCT.md LICENSE   contribuer, code de conduite et licence
-└── launcher.cfg.example                         tous les réglages de launcher.cfg avec leur valeur par défaut
+eh3d-launcher list [--workspace DIR] [--all]     the programs found (--all also lists firmware, services and apps)
+eh3d-launcher launch NAME [-- ARGS...]           start a program of the suite, again up to 2 times if it fails
+eh3d-launcher new-project FILE.eh3dlist NAME     write an empty project list
+eh3d-launcher add-layer FILE.eh3dlist LAYER      add a file under the folder of the project (kind and SHA-256 are recorded)
+eh3d-launcher verify FILE.eh3dlist               check that the files of the project are there and unchanged
+eh3d-launcher pack FILE.eh3dlist OUT.eh3d        put the project and its files into one .eh3d archive (a new file; the files are checked first)
+eh3d-launcher unpack FILE.eh3d DIR               write the files of an archive into DIR with a project list project.eh3dlist (nothing is overwritten)
+eh3d-launcher recent [add FILE]                  show the recent projects, or put one at the head
+eh3d-launcher-gui [--shot FILE.png ...]          the window (a build with --features gui)
 ```
 
 ## ⚙️ Configuration
@@ -149,7 +121,7 @@ Le fichier de configuration est `launcher.cfg` dans le dossier du lanceur, lu pa
 
 ## 🚀 Démarrage rapide
 
-Il faut une chaîne d'outils Rust stable (1.95 ou plus récente).
+Il faut une chaîne d'outils Rust stable (1.95 ou plus récente). Le dépôt EH3D-COMMON doit être cloné à côté de celui-ci : les crates partagés y sont pris par chemin.
 
 ```bash
 cargo build --release
@@ -192,13 +164,13 @@ EH3D-SUITE-LAUNCHER/
 │   ├── gui.rs                                   la fenêtre (egui, avec la fonctionnalité gui) : dessine l'état et transmet ce que fait la personne
 │   ├── gui_main.rs                              la fenêtre comme programme à part, sans console sous Windows
 │   ├── lang.rs                                  les mots de la fenêtre dans les huit langues
-│   ├── launch.rs                                une partie de la logique
+│   ├── launch.rs                                démarrer un programme et le redémarrer s'il échoue
 │   ├── limit.rs                                 fichiers lus avec limite de taille, un code par refus
 │   ├── lib.rs                                   la bibliothèque : ce que chaque commande utilise
 │   ├── main.rs                                  la ligne de commande
-│   ├── project.rs                               une partie de la logique
-│   ├── recent.rs                                une partie de la logique
-│   ├── registry.rs                              une partie de la logique
+│   ├── project.rs                               la liste du projet : ses fichiers, type et SHA-256
+│   ├── recent.rs                                la liste des projets récents, le plus récent d'abord
+│   ├── registry.rs                              les programmes de la suite, trouvés par leurs manifestes
 │   ├── settings.rs                              les réglages de launcher.cfg : langue, relances et taille de la fenêtre
 │   ├── shot.rs                                  le mode capture de la fenêtre (--shot) : ses arguments, lus et vérifiés sans écran
 │   └── window.rs                                l'état de la fenêtre sans écran : programmes, projets, fichiers et lancement
