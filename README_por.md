@@ -146,7 +146,7 @@ A versão está em `Cargo.toml` e em `eh3d.project.json`; cada versão tem a sua
 
 ### Transferências
 
-Cada versão traz o programa de linha de comandos e a janela para Windows (64 e 32 bits), Linux (64 bits) e macOS (Apple silicon e Intel), como `<nome>-<versão>-<sistema>.zip` (Windows) ou `.tar.gz` com os dois programas, a licença, o readme, o ícone e `launcher.cfg.example`. Os ficheiros são construídos pelo GitHub Actions listados com o seu SHA-256 em `eh3d-release.json` e assinados com a chave da EH3D (o ficheiro `.sig` ao lado de cada um). Para verificar uma transferência, compare o seu hash com o ficheiro `.sha256` ao lado (`sha256sum -c`).
+Cada versão traz o programa de linha de comandos e a janela para Windows (64 e 32 bits), Linux (64 bits) e macOS (Apple silicon e Intel), como `<nome>-<versão>-<sistema>.zip` (Windows) ou `.tar.gz` com os dois programas, a licença, o readme, o ícone e `launcher.cfg.example`. Os ficheiros são construídos pelo GitHub Actions listados com o seu SHA-256 em `eh3d-release.json` e assinados com a chave da EH3D (o ficheiro `.sig` ao lado de cada um). Para verificar uma transferência, compare o seu hash com o ficheiro `.sha256` ao lado (`sha256sum -c`). Cada versão tem também um ficheiro `SHA256SUMS` com o SHA-256 de todos os seus ficheiros (`sha256sum -c --ignore-missing SHA256SUMS`); as versões publicadas antes de este ficheiro ser acrescentado não o têm.
 
 ## 📂 Estrutura do repositório
 

@@ -146,7 +146,7 @@ The version lives in `Cargo.toml` and in `eh3d.project.json`; each version has i
 
 ### Downloads
 
-Each release has the command line program and the window for Windows (64 and 32 bits), Linux (64 bits) and macOS (Apple silicon and Intel), as `<name>-<version>-<system>.zip` (Windows) or `.tar.gz` with the two programs, the licence, the readme, the icon and `launcher.cfg.example`. The files are built by GitHub Actions listed with their SHA-256 in `eh3d-release.json` and signed with the EH3D key (the `.sig` file next to each one). To check a download, compare its hash with the `.sha256` file next to it (`sha256sum -c`).
+Each release has the command line program and the window for Windows (64 and 32 bits), Linux (64 bits) and macOS (Apple silicon and Intel), as `<name>-<version>-<system>.zip` (Windows) or `.tar.gz` with the two programs, the licence, the readme, the icon and `launcher.cfg.example`. The files are built by GitHub Actions listed with their SHA-256 in `eh3d-release.json` and signed with the EH3D key (the `.sig` file next to each one). To check a download, compare its hash with the `.sha256` file next to it (`sha256sum -c`). Each release also has a `SHA256SUMS` file with the SHA-256 of all its files (`sha256sum -c --ignore-missing SHA256SUMS`); releases published before this file was added do not have it.
 
 ## 📂 Repository Structure
 

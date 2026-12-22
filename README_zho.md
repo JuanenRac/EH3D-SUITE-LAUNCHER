@@ -146,7 +146,7 @@ cargo run --release --features gui --bin eh3d-launcher-gui -- --shot screen.png 
 
 ### 下载
 
-每个版本都包含适用于 Windows（64 位和 32 位）、Linux（64 位）和 macOS（Apple silicon 和 Intel）的命令行程序和窗口，文件名为 `<名称>-<版本>-<系统>.zip`（Windows）或 `.tar.gz`，内含两个程序、许可证、readme、图标和 `launcher.cfg.example`。文件由 GitHub Actions 构建连同其 SHA-256 列在 `eh3d-release.json` 中，并使用 EH3D 的密钥签名（每个文件旁的 `.sig` 文件）。要校验下载文件，请把它的哈希与旁边的 `.sha256` 文件比较（`sha256sum -c`）。
+每个版本都包含适用于 Windows（64 位和 32 位）、Linux（64 位）和 macOS（Apple silicon 和 Intel）的命令行程序和窗口，文件名为 `<名称>-<版本>-<系统>.zip`（Windows）或 `.tar.gz`，内含两个程序、许可证、readme、图标和 `launcher.cfg.example`。文件由 GitHub Actions 构建连同其 SHA-256 列在 `eh3d-release.json` 中，并使用 EH3D 的密钥签名（每个文件旁的 `.sig` 文件）。要校验下载文件，请把它的哈希与旁边的 `.sha256` 文件比较（`sha256sum -c`）。每个版本还带有一个 `SHA256SUMS` 文件，列出其全部文件的 SHA-256（`sha256sum -c --ignore-missing SHA256SUMS`）；在加入此文件之前发布的版本没有它。
 
 ## 📂 仓库结构
 
