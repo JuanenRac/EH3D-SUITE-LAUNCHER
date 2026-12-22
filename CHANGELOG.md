@@ -10,6 +10,8 @@ All notable changes to this project are documented here.
 
 ### Changed
 
+- **Opening a project archive never writes through a link:** the working folder of an archive (`NAME_files` beside it) and every folder and file of the way to a file of the job are looked at without following links, and the archive is refused, with nothing written, when one of them is a symbolic link or a junction (also a dangling one); each file is created new, never over another. A link put in that place could send the layers and the project list to another folder of the person. New test of the check on a folder with links (Unix).
+
 - Documentation: the Interfaces section of the eight READMEs lists the commands again (it showed a copy of the file tree), the descriptions of launch.rs, project.rs, recent.rs and registry.rs are real, and the quick start says that EH3D-COMMON must be cloned beside the repository
 
 - The README now starts with the name and e-mail of the author.

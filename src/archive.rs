@@ -13,6 +13,7 @@ use eh3d_project::appbranch::{self, Identity};
 use eh3d_project::manufacturing::{self as suite, SOURCE_BRANCH};
 use serde_json::{json, Value};
 use std::fs;
+use std::io::Write;
 use std::path::{Component, Path, PathBuf};
 
 /// The branch of this program inside the project: the job, as the other programs read it.
@@ -147,6 +148,29 @@ fn stays_inside(rel: &str) -> bool {
             .all(|c| matches!(c, Component::Normal(_)))
 }
 
+/// Whether `path` is a link (a symbolic link, or a junction on Windows), looked at without following it. A link that points nowhere is a link too.
+fn is_link(path: &Path) -> bool {
+    fs::symlink_metadata(path)
+        .map(|m| m.file_type().is_symlink())
+        .unwrap_or(false)
+}
+
+/// The first part of the way to `rel` under `dir` (the folder itself, then each folder, then the file) that is a link, when there is one: the files of an archive are never written
+/// through a link, so a link put in the working folder cannot send them to another folder of the person.
+fn first_link(dir: &Path, rel: &str) -> Option<PathBuf> {
+    if is_link(dir) {
+        return Some(dir.to_path_buf());
+    }
+    let mut walk = dir.to_path_buf();
+    for part in Path::new(rel).components() {
+        walk.push(part);
+        if is_link(&walk) {
+            return Some(walk);
+        }
+    }
+    None
+}
+
 /// Unpacks the job of the project `archive` into the folder `dir` (made when it is not there): its files under `layers/` and a project list `project.eh3dlist` that names them, with
 /// the checksums of what was written and the work zero. Nothing is written when a file would leave the folder or would take the place of one that is there. Returns the project list and
 /// the number of files.
@@ -188,8 +212,14 @@ pub fn unpack(archive: &Path, dir: &Path) -> Result<(PathBuf, usize), String> {
                 f.rel
             ));
         }
+        if let Some(link) = first_link(dir, &f.rel) {
+            return Err(format!(
+                "{}: is a link; nothing was written through it",
+                link.display()
+            ));
+        }
         let target = dir.join(&f.rel);
-        if target.exists() {
+        if fs::symlink_metadata(&target).is_ok() {
             return Err(format!(
                 "{}: already exists; nothing was overwritten",
                 target.display()
@@ -207,7 +237,13 @@ pub fn unpack(archive: &Path, dir: &Path) -> Result<(PathBuf, usize), String> {
         if let Some(parent) = target.parent() {
             fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
         }
-        fs::write(&target, &f.bytes).map_err(|e| format!("{}: {e}", target.display()))?;
+        let mut out = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&target)
+            .map_err(|e| format!("{}: {e}", target.display()))?;
+        out.write_all(&f.bytes)
+            .map_err(|e| format!("{}: {e}", target.display()))?;
         project.add_layer(&root, &target)?;
     }
     project.save(&list)?;
@@ -268,6 +304,36 @@ mod tests {
         for bad in ["", "../x", "layers/../../x", "/abs", "layers\\x", "C:/x"] {
             assert!(!stays_inside(bad), "{bad}");
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_link_in_the_working_folder_is_found_and_a_plain_folder_is_not() {
+        use std::os::unix::fs::symlink;
+        let base = std::env::temp_dir().join(format!("slch_links_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let real = base.join("real");
+        let other = base.join("other");
+        fs::create_dir_all(real.join("layers")).unwrap();
+        fs::create_dir_all(&other).unwrap();
+        assert_eq!(first_link(&real, "layers/top.gtl"), None);
+        // the folder of the files is itself a link to another folder
+        let linked = base.join("board_files");
+        symlink(&other, &linked).unwrap();
+        assert_eq!(first_link(&linked, "layers/top.gtl"), Some(linked.clone()));
+        // a link inside it: the `layers` folder points away, and a dangling link for a file counts as well
+        symlink(&other, real.join("layers2")).unwrap();
+        assert_eq!(
+            first_link(&real, "layers2/top.gtl"),
+            Some(real.join("layers2"))
+        );
+        symlink(base.join("nowhere"), real.join("layers").join("gone.gtl")).unwrap();
+        assert_eq!(
+            first_link(&real, "layers/gone.gtl"),
+            Some(real.join("layers").join("gone.gtl"))
+        );
+        assert!(!is_link(&real));
+        let _ = fs::remove_dir_all(&base);
     }
 
     #[test]
