@@ -24,7 +24,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**Honesty check - what actually runs today:** a Rust library and a command line program (`eh3d-launcher`) with 242 tests that run on a computer: finds the programs of the suite by their manifests, starts them and starts them again when they fail, keeps the recent projects and writes and checks the project file with the SHA-256 of every file. A window (`eh3d-launcher-gui`, built with the `gui` feature) is written and its logic is tested, but it has not been built or looked at on a screen; nothing has been tried on a machine and nothing has been checked against a collection of real files.
+**Honesty check - what actually runs today:** a Rust library and a command line program (`eh3d-launcher`) with 242 tests that run on a computer: finds the programs of the suite by their manifests, starts them and starts them again when they fail, keeps the recent projects and writes and checks the project file with the SHA-256 of every file. A window (`eh3d-launcher-gui`, built with the `gui` feature) is written and its logic is tested, but it has not been looked at on a screen; nothing has been tried on a machine and nothing has been checked against a collection of real files.
 
 ---
 
@@ -55,7 +55,7 @@ Each line is one part of this repository and the light says how far it is today.
 | Command line | 🟡 | `eh3d-launcher` runs the same functions as the library and prints the result; every error comes back as a message and a non-zero exit code. |
 | Tests | 🟡 | 242 tests pass (`cargo test`), with normal cases, edge cases and damaged input, and a simulated program that crashes, is started again, waits longer each time and is given up on. |
 | Security | 🟡 | Plain safe Rust (`forbid(unsafe_code)`): nothing panics on the files it is given and a bad value is an error with its reason; no independent review. |
-| Window | 🟠 | Written (egui, `--features gui`, program `eh3d-launcher-gui`): the recent projects, open or create a project, add and remove its files with the checks of the command line, and the programs of the suite with a button to start each one; its logic is tested, but it has not been built or looked at on a screen yet. |
+| Window | 🟠 | Written (egui, `--features gui`, program `eh3d-launcher-gui`): the recent projects, open or create a project, add and remove its files with the checks of the command line, and the programs of the suite with a button to start each one; its logic is tested, but it has not been looked at on a screen yet. |
 | Real hardware | 🔴 | Not tried: nothing here has been run on a machine. |
 | Documentation | 🟡 | README in eight languages, the changelog and the two pictures drawn from `docs/`. |
 
@@ -146,7 +146,7 @@ The version lives in `Cargo.toml` and in `eh3d.project.json`; each version has i
 
 ### Downloads
 
-Each release has the command line program and the window for Windows (64 and 32 bits), Linux (64 bits) and macOS (Apple silicon and Intel), as `<name>-<version>-<system>.zip` (Windows) or `.tar.gz` with the two programs, the licence, the readme, the icon and `launcher.cfg.example`. The files are built by GitHub Actions and listed in `SHA256SUMS`. To check a download, compare its hash with the `.sha256` file next to it (`sha256sum -c`).
+Each release has the command line program and the window for Windows (64 and 32 bits), Linux (64 bits) and macOS (Apple silicon and Intel), as `<name>-<version>-<system>.zip` (Windows) or `.tar.gz` with the two programs, the licence, the readme, the icon and `launcher.cfg.example`. The files are built by GitHub Actions listed with their SHA-256 in `eh3d-release.json` and signed with the EH3D key (the `.sig` file next to each one). To check a download, compare its hash with the `.sha256` file next to it (`sha256sum -c`).
 
 ## 📂 Repository Structure
 
@@ -209,7 +209,7 @@ EH3D-SUITE-LAUNCHER/
 
 **Known limits today**
 
-* The window is written and its logic is tested, but it has not been built or looked at on a screen yet.
+* The window is written and its logic is tested, but it has not been looked at on a screen yet.
 * It has not been tried on a machine nor with a collection of real files, and it has had no independent review.
 * It does not discover machines on the network yet, does not keep the suite up to date (EH3D-UPDATER does) and the `.eh3dlist` is a JSON file that points at the files; `pack` puts it with its files into one `.eh3d` archive and `unpack` writes them out again (`src/archive.rs`), tried only with invented files. `open` unpacks a `.eh3d` archive beside itself and works on its project list.
 

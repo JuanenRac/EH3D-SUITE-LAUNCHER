@@ -6,6 +6,10 @@ All notable changes to this project are documented here.
 
 - The workflows build against the current EH3D-COMMON and EH3D-CORE-LIBS; the older pinned versions no longer had every crate the code needs.
 
+### Fixed
+
+- The documentation matches the code and the releases: the window is built by the release workflow and has not been looked at on a screen, and a download is listed in `eh3d-release.json` and signed.
+
 ## [0.1.2] - Open a project archive as a project
 
 ### Added
