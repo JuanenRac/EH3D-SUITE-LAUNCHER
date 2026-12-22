@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.1.2] - Open a project archive as a project
+
 ### Added
 
 - **A project archive is opened as a project (`SLCH-026`):** `eh3d-launcher open FILE.eh3d` and the open dialog of the window (which now lists `.eh3d` besides `.eh3dlist`) unpack the archive beside itself into `NAME_files` the first time and work on the project list there, which is remembered in the recent projects; a second opening gives the list that is there and never writes over a file that was changed in the folder, a folder that holds files with no list stops it with nothing overwritten, and a name that is not `.eh3d`, a missing file or a file that is not an archive is refused. The creation of a new project still asks for `.eh3dlist`. Four new tests (three in `tests/archive.rs`, one of the window); tried with invented files only; the programs of the suite still do not start from the archive.
