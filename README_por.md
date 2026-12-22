@@ -104,43 +104,15 @@ Como as partes deste repositório se encaixam: quem o usa, o que contém e de qu
 A biblioteca é `eh3d_suite_launcher` (`use eh3d_suite_launcher::...`); a linha de comandos é `eh3d-launcher`. Os comandos são estes; cada um imprime o resultado na saída padrão e comunica um erro na saída de erros com um código de saída diferente de zero: 1 se o trabalho falhou (por exemplo um ficheiro que não se consegue ler) e 2 se a linha de comandos foi mal utilizada (um comando ou uma opção desconhecidos, ou algo de que um comando precisa e que falta). Não há acesso à rede.
 
 ```text
-EH3D-SUITE-LAUNCHER/
-├── src/
-│   ├── archive.rs                               um projeto e os seus ficheiros empacotados num arquivo .eh3d e desempacotados
-│   ├── browse.rs                                a lista de ficheiros da janela que abre um ficheiro
-│   ├── gui.rs                                   a janela (egui, com a funcionalidade gui): desenha o estado e transmite o que a pessoa faz
-│   ├── gui_main.rs                              a janela como programa à parte, sem consola no Windows
-│   ├── lang.rs                                  as palavras da janela nos oito idiomas
-│   ├── launch.rs                                uma parte da lógica
-│   ├── limit.rs                                 ficheiros lidos com limite de tamanho, um código por recusa
-│   ├── lib.rs                                   a biblioteca: o que cada comando usa
-│   ├── main.rs                                  a linha de comandos
-│   ├── project.rs                               uma parte da lógica
-│   ├── recent.rs                                uma parte da lógica
-│   ├── registry.rs                              uma parte da lógica
-│   ├── settings.rs                              as definições de launcher.cfg: idioma, reinícios e tamanho da janela
-│   ├── shot.rs                                  o modo de captura da janela (--shot): os seus argumentos, lidos e verificados sem ecrã
-│   └── window.rs                                o estado da janela sem ecrã: programas, projetos, ficheiros e arranque
-├── tests/
-│   ├── launcher.rs                              testes da biblioteca e da linha de comandos
-│   ├── read_limit.rs                            testes do limite de tamanho dos ficheiros lidos
-│   └── shot_sample.rs                           testes dos exemplos na janela de uma captura
-├── examples/
-│   ├── workspace/                               manifestos de exemplo de programas da suite, para mostrar na janela de uma captura
-│   └── demo/                                    uma lista de projeto de exemplo com três ficheiros e as suas somas de verificação
-├── docs/
-│   ├── architecture.json                        dados da imagem de Arquitetura
-│   └── structure.json                           dados da imagem de Estrutura
-├── tools/                                       verificação da CI e do README e ferramentas de imagens
-├── images/                                      banner e as imagens de Arquitetura e Estrutura do repositório
-├── .github/                                     fluxos de CI e de publicação, modelos de issues e pull requests
-├── eh3d.project.json                            manifesto: versão, papel, maturidade e comando de compilação
-├── Cargo.toml Cargo.lock                        o workspace e as suas dependências fixadas
-├── rust-toolchain.toml                          a toolchain de Rust fixada
-├── CHANGELOG.md                                 o que mudou em cada versão
-├── SECURITY.md SUPPORT.md                       como comunicar uma vulnerabilidade e onde perguntar
-├── CONTRIBUTING.md CODE_OF_CONDUCT.md LICENSE   como contribuir, o código de conduta e a licença
-└── launcher.cfg.example                         todas as definições de launcher.cfg com o valor predefinido
+eh3d-launcher list [--workspace DIR] [--all]     the programs found (--all also lists firmware, services and apps)
+eh3d-launcher launch NAME [-- ARGS...]           start a program of the suite, again up to 2 times if it fails
+eh3d-launcher new-project FILE.eh3dlist NAME     write an empty project list
+eh3d-launcher add-layer FILE.eh3dlist LAYER      add a file under the folder of the project (kind and SHA-256 are recorded)
+eh3d-launcher verify FILE.eh3dlist               check that the files of the project are there and unchanged
+eh3d-launcher pack FILE.eh3dlist OUT.eh3d        put the project and its files into one .eh3d archive (a new file; the files are checked first)
+eh3d-launcher unpack FILE.eh3d DIR               write the files of an archive into DIR with a project list project.eh3dlist (nothing is overwritten)
+eh3d-launcher recent [add FILE]                  show the recent projects, or put one at the head
+eh3d-launcher-gui [--shot FILE.png ...]          the window (a build with --features gui)
 ```
 
 ## ⚙️ Configuração
@@ -149,7 +121,7 @@ O ficheiro de configuração é `launcher.cfg`, na pasta do lançador, lido por 
 
 ## 🚀 Início rápido
 
-Precisa de uma cadeia de ferramentas Rust estável (1.95 ou mais recente).
+Precisa de uma cadeia de ferramentas Rust estável (1.95 ou mais recente). O repositório EH3D-COMMON tem de estar clonado ao lado deste: os crates partilhados são lidos de lá por caminho.
 
 ```bash
 cargo build --release
@@ -192,13 +164,13 @@ EH3D-SUITE-LAUNCHER/
 │   ├── gui.rs                                   a janela (egui, com a funcionalidade gui): desenha o estado e transmite o que a pessoa faz
 │   ├── gui_main.rs                              a janela como programa à parte, sem consola no Windows
 │   ├── lang.rs                                  as palavras da janela nos oito idiomas
-│   ├── launch.rs                                uma parte da lógica
+│   ├── launch.rs                                arrancar um programa e voltar a arrancá-lo se falhar
 │   ├── limit.rs                                 ficheiros lidos com limite de tamanho, um código por recusa
 │   ├── lib.rs                                   a biblioteca: o que cada comando usa
 │   ├── main.rs                                  a linha de comandos
-│   ├── project.rs                               uma parte da lógica
-│   ├── recent.rs                                uma parte da lógica
-│   ├── registry.rs                              uma parte da lógica
+│   ├── project.rs                               a lista do projeto: os ficheiros com tipo e SHA-256
+│   ├── recent.rs                                a lista de projetos recentes, o mais novo primeiro
+│   ├── registry.rs                              os programas da suite, encontrados pelos manifestos
 │   ├── settings.rs                              as definições de launcher.cfg: idioma, reinícios e tamanho da janela
 │   ├── shot.rs                                  o modo de captura da janela (--shot): os seus argumentos, lidos e verificados sem ecrã
 │   └── window.rs                                o estado da janela sem ecrã: programas, projetos, ficheiros e arranque

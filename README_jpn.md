@@ -104,43 +104,15 @@ EH3D-SUITE-LAUNCHER は EH3D Fabrication Suite のプログラムの一つです
 ライブラリは `eh3d_suite_launcher`（`use eh3d_suite_launcher::...`）、コマンドラインは `eh3d-launcher` です。コマンドは次のとおりで、結果は標準出力に表示され、エラーは標準エラー出力に 0 以外の終了コードで報告されます。作業が失敗した場合（たとえば読めないファイル）は 1、コマンドラインの使い方が誤っている場合（未知のコマンドやオプション、コマンドに必要なものが足りない場合）は 2 です。ネットワークアクセスはありません。
 
 ```text
-EH3D-SUITE-LAUNCHER/
-├── src/
-│   ├── archive.rs                               プロジェクトとそのファイルを .eh3d アーカイブにまとめ、展開する
-│   ├── browse.rs                                ファイルを開くウィンドウのファイル一覧
-│   ├── gui.rs                                   ウィンドウ（egui、gui 機能）：状態を描き、操作を伝える
-│   ├── gui_main.rs                              独立したウィンドウ用プログラム（Windows ではコンソールなし）
-│   ├── lang.rs                                  ウィンドウの文言（8言語）
-│   ├── launch.rs                                ロジックの一部
-│   ├── limit.rs                                 サイズ上限付きの読み込みと拒否ごとのコード
-│   ├── lib.rs                                   ライブラリ：各コマンドが使うもの
-│   ├── main.rs                                  コマンドライン
-│   ├── project.rs                               ロジックの一部
-│   ├── recent.rs                                ロジックの一部
-│   ├── registry.rs                              ロジックの一部
-│   ├── settings.rs                              launcher.cfg の設定：言語、再起動、ウィンドウサイズ
-│   ├── shot.rs                                  ウィンドウの画像モード（--shot）：画面なしで読み取り・検証される引数
-│   └── window.rs                                画面なしのウィンドウの状態：プログラム、プロジェクト、ファイル、起動
-├── tests/
-│   ├── launcher.rs                              ライブラリとコマンドラインのテスト
-│   ├── read_limit.rs                            読み込むファイルのサイズ上限のテスト
-│   └── shot_sample.rs                           画像用ウィンドウでのサンプルのテスト
-├── examples/
-│   ├── workspace/                               スイートのプログラムのサンプルマニフェスト（画像用ウィンドウで表示）
-│   └── demo/                                    3つのファイルとそのチェックサムを含むサンプルのプロジェクト一覧
-├── docs/
-│   ├── architecture.json                        アーキテクチャ図のデータ
-│   └── structure.json                           構成図のデータ
-├── tools/                                       CI と README のチェック、図のツール
-├── images/                                      バナーとアーキテクチャ・リポジトリ構成の図
-├── .github/                                     CI とリリースのワークフロー、Issue と PR のテンプレート
-├── eh3d.project.json                            マニフェスト：バージョン、役割、成熟度、ビルドコマンド
-├── Cargo.toml Cargo.lock                        ワークスペースと固定された依存関係
-├── rust-toolchain.toml                          固定されたRustツールチェーン
-├── CHANGELOG.md                                 各バージョンの変更点
-├── SECURITY.md SUPPORT.md                       脆弱性の報告方法と問い合わせ先
-├── CONTRIBUTING.md CODE_OF_CONDUCT.md LICENSE   貢献方法、行動規範、ライセンス
-└── launcher.cfg.example                         launcher.cfg のすべての設定と既定値
+eh3d-launcher list [--workspace DIR] [--all]     the programs found (--all also lists firmware, services and apps)
+eh3d-launcher launch NAME [-- ARGS...]           start a program of the suite, again up to 2 times if it fails
+eh3d-launcher new-project FILE.eh3dlist NAME     write an empty project list
+eh3d-launcher add-layer FILE.eh3dlist LAYER      add a file under the folder of the project (kind and SHA-256 are recorded)
+eh3d-launcher verify FILE.eh3dlist               check that the files of the project are there and unchanged
+eh3d-launcher pack FILE.eh3dlist OUT.eh3d        put the project and its files into one .eh3d archive (a new file; the files are checked first)
+eh3d-launcher unpack FILE.eh3d DIR               write the files of an archive into DIR with a project list project.eh3dlist (nothing is overwritten)
+eh3d-launcher recent [add FILE]                  show the recent projects, or put one at the head
+eh3d-launcher-gui [--shot FILE.png ...]          the window (a build with --features gui)
 ```
 
 ## ⚙️ 設定
@@ -149,7 +121,7 @@ EH3D-SUITE-LAUNCHER/
 
 ## 🚀 クイックスタート
 
-安定版の Rust ツールチェーン（1.95 以降）が必要です。
+安定版の Rust ツールチェーン（1.95 以降）が必要です。リポジトリ EH3D-COMMON をこのリポジトリの隣にクローンしておく必要があります。共有クレートはそこからパスで取り込みます。
 
 ```bash
 cargo build --release
@@ -192,13 +164,13 @@ EH3D-SUITE-LAUNCHER/
 │   ├── gui.rs                                   ウィンドウ（egui、gui 機能）：状態を描き、操作を伝える
 │   ├── gui_main.rs                              独立したウィンドウ用プログラム（Windows ではコンソールなし）
 │   ├── lang.rs                                  ウィンドウの文言（8言語）
-│   ├── launch.rs                                ロジックの一部
+│   ├── launch.rs                                プログラムの起動と、失敗時の再起動
 │   ├── limit.rs                                 サイズ上限付きの読み込みと拒否ごとのコード
 │   ├── lib.rs                                   ライブラリ：各コマンドが使うもの
 │   ├── main.rs                                  コマンドライン
-│   ├── project.rs                               ロジックの一部
-│   ├── recent.rs                                ロジックの一部
-│   ├── registry.rs                              ロジックの一部
+│   ├── project.rs                               プロジェクト一覧：ファイルの種類と SHA-256
+│   ├── recent.rs                                最近のプロジェクトの一覧（新しい順）
+│   ├── registry.rs                              スイートのプログラム（マニフェストで検出）
 │   ├── settings.rs                              launcher.cfg の設定：言語、再起動、ウィンドウサイズ
 │   ├── shot.rs                                  ウィンドウの画像モード（--shot）：画面なしで読み取り・検証される引数
 │   └── window.rs                                画面なしのウィンドウの状態：プログラム、プロジェクト、ファイル、起動

@@ -104,43 +104,15 @@ EH3D-SUITE-LAUNCHER 是 EH3D Fabrication Suite 的一个程序。它以库、命
 库为 `eh3d_suite_launcher`（`use eh3d_suite_launcher::...`），命令行为 `eh3d-launcher`。命令如下；每个命令把结果打印到标准输出，把错误以非零退出码报告到标准错误：工作失败（例如文件无法读取）为 1，命令行用法错误（未知的命令或选项，或命令所需内容缺失）为 2。没有网络访问。
 
 ```text
-EH3D-SUITE-LAUNCHER/
-├── src/
-│   ├── archive.rs                               把项目及其文件打包成 .eh3d 压缩包并解包
-│   ├── browse.rs                                打开文件窗口的文件列表
-│   ├── gui.rs                                   窗口（egui，gui 特性）：绘制状态并传递用户的操作
-│   ├── gui_main.rs                              作为独立程序的窗口，在 Windows 上没有控制台
-│   ├── lang.rs                                  窗口的文字（八种语言）
-│   ├── launch.rs                                逻辑的一部分
-│   ├── limit.rs                                 带大小上限的读取，每种拒绝都有代码
-│   ├── lib.rs                                   库：每个命令所使用的部分
-│   ├── main.rs                                  命令行
-│   ├── project.rs                               逻辑的一部分
-│   ├── recent.rs                                逻辑的一部分
-│   ├── registry.rs                              逻辑的一部分
-│   ├── settings.rs                              launcher.cfg 的设置：语言、重启次数和窗口大小
-│   ├── shot.rs                                  窗口的截图模式（--shot）：无需屏幕即可读取和检查其参数
-│   └── window.rs                                无需屏幕的窗口状态：程序、项目、文件和启动
-├── tests/
-│   ├── launcher.rs                              库和命令行的测试
-│   ├── read_limit.rs                            所读文件大小上限的测试
-│   └── shot_sample.rs                           截图窗口中示例的测试
-├── examples/
-│   ├── workspace/                               套件程序的示例清单，用于在截图窗口中显示
-│   └── demo/                                    包含三个文件及其校验和的示例项目列表
-├── docs/
-│   ├── architecture.json                        架构图数据
-│   └── structure.json                           结构图数据
-├── tools/                                       CI 和 README 检查及绘图工具
-├── images/                                      横幅图以及架构和仓库结构图片
-├── .github/                                     CI 与发布工作流、Issue 和 PR 模板
-├── eh3d.project.json                            清单：版本、角色、成熟度和构建命令
-├── Cargo.toml Cargo.lock                        工作区及其锁定的依赖
-├── rust-toolchain.toml                          固定的 Rust 工具链
-├── CHANGELOG.md                                 每个版本的变更
-├── SECURITY.md SUPPORT.md                       如何报告漏洞及在哪里提问
-├── CONTRIBUTING.md CODE_OF_CONDUCT.md LICENSE   参与贡献、行为准则和许可证
-└── launcher.cfg.example                         launcher.cfg 的所有设置及其默认值
+eh3d-launcher list [--workspace DIR] [--all]     the programs found (--all also lists firmware, services and apps)
+eh3d-launcher launch NAME [-- ARGS...]           start a program of the suite, again up to 2 times if it fails
+eh3d-launcher new-project FILE.eh3dlist NAME     write an empty project list
+eh3d-launcher add-layer FILE.eh3dlist LAYER      add a file under the folder of the project (kind and SHA-256 are recorded)
+eh3d-launcher verify FILE.eh3dlist               check that the files of the project are there and unchanged
+eh3d-launcher pack FILE.eh3dlist OUT.eh3d        put the project and its files into one .eh3d archive (a new file; the files are checked first)
+eh3d-launcher unpack FILE.eh3d DIR               write the files of an archive into DIR with a project list project.eh3dlist (nothing is overwritten)
+eh3d-launcher recent [add FILE]                  show the recent projects, or put one at the head
+eh3d-launcher-gui [--shot FILE.png ...]          the window (a build with --features gui)
 ```
 
 ## ⚙️ 配置
@@ -149,7 +121,7 @@ EH3D-SUITE-LAUNCHER/
 
 ## 🚀 快速开始
 
-需要稳定版 Rust 工具链（1.95 或更新）。
+需要稳定版 Rust 工具链（1.95 或更新）。必须把仓库 EH3D-COMMON 克隆到本仓库旁边：共享的 crate 通过路径从那里引用。
 
 ```bash
 cargo build --release
@@ -192,13 +164,13 @@ EH3D-SUITE-LAUNCHER/
 │   ├── gui.rs                                   窗口（egui，gui 特性）：绘制状态并传递用户的操作
 │   ├── gui_main.rs                              作为独立程序的窗口，在 Windows 上没有控制台
 │   ├── lang.rs                                  窗口的文字（八种语言）
-│   ├── launch.rs                                逻辑的一部分
+│   ├── launch.rs                                启动程序，失败时重新启动
 │   ├── limit.rs                                 带大小上限的读取，每种拒绝都有代码
 │   ├── lib.rs                                   库：每个命令所使用的部分
 │   ├── main.rs                                  命令行
-│   ├── project.rs                               逻辑的一部分
-│   ├── recent.rs                                逻辑的一部分
-│   ├── registry.rs                              逻辑的一部分
+│   ├── project.rs                               项目清单：文件的类型和 SHA-256
+│   ├── recent.rs                                最近项目列表，最新的在前
+│   ├── registry.rs                              套件的程序，通过清单发现
 │   ├── settings.rs                              launcher.cfg 的设置：语言、重启次数和窗口大小
 │   ├── shot.rs                                  窗口的截图模式（--shot）：无需屏幕即可读取和检查其参数
 │   └── window.rs                                无需屏幕的窗口状态：程序、项目、文件和启动

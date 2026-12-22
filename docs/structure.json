@@ -95,14 +95,14 @@
         {
           "name": "launch.rs",
           "desc": {
-            "en": "a part of the logic",
-            "es": "una parte de la lógica",
-            "de": "ein Teil der Logik",
-            "fr": "une partie de la logique",
-            "it": "una parte della logica",
-            "ja": "ロジックの一部",
-            "zh": "逻辑的一部分",
-            "pt": "uma parte da lógica"
+            "en": "starting a program and starting it again when it fails",
+            "es": "arrancar un programa y volver a arrancarlo si falla",
+            "de": "ein Programm starten und bei Fehlern neu starten",
+            "fr": "démarrer un programme et le redémarrer s'il échoue",
+            "it": "avviare un programma e riavviarlo se fallisce",
+            "ja": "プログラムの起動と、失敗時の再起動",
+            "zh": "启动程序，失败时重新启动",
+            "pt": "arrancar um programa e voltar a arrancá-lo se falhar"
           }
         },
         {
@@ -147,40 +147,40 @@
         {
           "name": "project.rs",
           "desc": {
-            "en": "a part of the logic",
-            "es": "una parte de la lógica",
-            "de": "ein Teil der Logik",
-            "fr": "une partie de la logique",
-            "it": "una parte della logica",
-            "ja": "ロジックの一部",
-            "zh": "逻辑的一部分",
-            "pt": "uma parte da lógica"
+            "en": "the project list: its files with kind and SHA-256",
+            "es": "la lista del proyecto: sus ficheros con tipo y SHA-256",
+            "de": "die Projektliste: ihre Dateien mit Art und SHA-256",
+            "fr": "la liste du projet : ses fichiers, type et SHA-256",
+            "it": "la lista del progetto: i file con tipo e SHA-256",
+            "ja": "プロジェクト一覧：ファイルの種類と SHA-256",
+            "zh": "项目清单：文件的类型和 SHA-256",
+            "pt": "a lista do projeto: os ficheiros com tipo e SHA-256"
           }
         },
         {
           "name": "recent.rs",
           "desc": {
-            "en": "a part of the logic",
-            "es": "una parte de la lógica",
-            "de": "ein Teil der Logik",
-            "fr": "une partie de la logique",
-            "it": "una parte della logica",
-            "ja": "ロジックの一部",
-            "zh": "逻辑的一部分",
-            "pt": "uma parte da lógica"
+            "en": "the list of recent projects, newest first",
+            "es": "la lista de proyectos recientes, el más nuevo primero",
+            "de": "die Liste der letzten Projekte, das neueste zuerst",
+            "fr": "la liste des projets récents, le plus récent d'abord",
+            "it": "l'elenco dei progetti recenti, il più recente per primo",
+            "ja": "最近のプロジェクトの一覧（新しい順）",
+            "zh": "最近项目列表，最新的在前",
+            "pt": "a lista de projetos recentes, o mais novo primeiro"
           }
         },
         {
           "name": "registry.rs",
           "desc": {
-            "en": "a part of the logic",
-            "es": "una parte de la lógica",
-            "de": "ein Teil der Logik",
-            "fr": "une partie de la logique",
-            "it": "una parte della logica",
-            "ja": "ロジックの一部",
-            "zh": "逻辑的一部分",
-            "pt": "uma parte da lógica"
+            "en": "the programs of the suite, found by their manifests",
+            "es": "los programas de la suite, hallados por sus manifiestos",
+            "de": "die Programme der Suite, über ihre Manifeste gefunden",
+            "fr": "les programmes de la suite, trouvés par leurs manifestes",
+            "it": "i programmi della suite, trovati dai loro manifesti",
+            "ja": "スイートのプログラム（マニフェストで検出）",
+            "zh": "套件的程序，通过清单发现",
+            "pt": "os programas da suite, encontrados pelos manifestos"
           }
         },
         {
