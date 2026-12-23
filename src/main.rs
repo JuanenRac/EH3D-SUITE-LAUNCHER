@@ -7,10 +7,14 @@
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
 #![forbid(unsafe_code)]
 
+use eh3d_suite_launcher::archive::{self, Allow, Problem};
+use eh3d_suite_launcher::cli_text::{help, syntax, Say, EXIT_FAILURE, EXIT_USAGE};
+use eh3d_suite_launcher::history::{self, Action};
+use eh3d_suite_launcher::lang::{fill, Lang, Msg as Word};
 use eh3d_suite_launcher::launch::{
-    configured_workspace, data_dir, language, message, resolve, supervise, Msg, CONFIG_FILE,
+    configured_workspace, data_dir, message, resolve, supervise, Msg, CONFIG_FILE,
 };
-use eh3d_suite_launcher::project::Project;
+use eh3d_suite_launcher::project::{self, Project};
 use eh3d_suite_launcher::recent;
 use eh3d_suite_launcher::registry::{discover_with_limit, find_binary, find_module};
 use eh3d_suite_launcher::settings::Settings;
@@ -18,237 +22,517 @@ use std::env;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-const HELP: &str = "eh3d-launcher: the hub of the EH3D Fabrication Suite
-
-  eh3d-launcher list [--workspace DIR] [--all]     the programs found (--all also lists firmware, services and apps)
-  eh3d-launcher launch NAME [-- ARGS...]           start a program of the suite, again up to 2 times if it fails
-  eh3d-launcher new-project FILE.eh3dlist NAME     write an empty project list
-  eh3d-launcher add-layer FILE.eh3dlist LAYER      add a file under the folder of the project (kind and SHA-256 are recorded)
-  eh3d-launcher verify FILE.eh3dlist               check that the files of the project are there and unchanged
-  eh3d-launcher pack FILE.eh3dlist OUT.eh3d        put the project and its files into one .eh3d archive (a new file; the files are checked first)
-  eh3d-launcher unpack FILE.eh3d DIR               write the files of an archive into DIR with a project list project.eh3dlist (nothing is overwritten)
-  eh3d-launcher open FILE.eh3d                     work on an archive: its files are unpacked beside it into NAME_files the first time, and the project list there is remembered
-  eh3d-launcher recent [add FILE]                show the recent projects, or put one at the head
-
-For list, the workspace is the folder that holds the repositories of the suite: --workspace, or the variable EH3D_WORKSPACE, or '..'.
-launch starts only the known programs of the suite, from the folder named by the line 'workspace = FULL_PATH' of launcher.cfg in the folder below.
-The list of recent projects is kept in the folder of the variable EH3D_LAUNCHER_DIR (default: the application data folder).";
-
-fn workspace(args: &mut Vec<String>) -> PathBuf {
-    if let Some(i) = args.iter().position(|a| a == "--workspace") {
-        if i + 1 < args.len() {
-            let dir = args.remove(i + 1);
-            args.remove(i);
-            return PathBuf::from(dir);
-        }
-    }
-    env::var_os("EH3D_WORKSPACE")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(".."))
+/// Why a command did not do its work.
+enum Fail {
+    /// The command line was used wrongly (exit code 2).
+    Usage(String),
+    /// The work failed (exit code 1).
+    Work(String),
 }
 
-/// The size limit of the manifests and of the list of recent projects: `max_file_mib` of `launcher.cfg`.
+impl From<String> for Fail {
+    fn from(why: String) -> Fail {
+        Fail::Work(why)
+    }
+}
+
+/// The language of the command line: the one of `launcher.cfg`, or the one of the system.
+fn lang() -> Lang {
+    Settings::load(&data_dir())
+        .ok()
+        .and_then(|s| s.language)
+        .unwrap_or_else(Lang::from_env)
+}
+
+/// The size limit of the manifests and of the lists of the launcher: `max_file_mib` of `launcher.cfg`.
 fn max_bytes() -> Result<u64, String> {
     Ok(Settings::load(&data_dir())?.max_file_bytes())
 }
 
-fn run(mut args: Vec<String>) -> Result<(), String> {
-    if args.is_empty() || matches!(args[0].as_str(), "help" | "--help" | "-h") {
-        println!("{HELP}");
+/// The arguments of one command: its options taken out and the rest counted.
+struct Args<'a> {
+    command: &'a str,
+    rest: Vec<String>,
+    lang: Lang,
+}
+
+impl Args<'_> {
+    fn flag(&mut self, name: &str) -> bool {
+        match self.rest.iter().position(|a| a == name) {
+            Some(i) => {
+                self.rest.remove(i);
+                true
+            }
+            None => false,
+        }
+    }
+
+    fn needs(&self) -> Fail {
+        Fail::Usage(Say::Needs.say(self.lang, &[self.command, syntax(self.command)]))
+    }
+
+    /// Exactly `n` arguments, none of them an option that the command does not have.
+    fn exactly(&self, n: usize) -> Result<&[String], Fail> {
+        self.between(n, n)
+    }
+
+    fn between(&self, low: usize, high: usize) -> Result<&[String], Fail> {
+        if let Some(option) = self.rest.iter().find(|a| a.starts_with("--")) {
+            return Err(Fail::Usage(Say::UnknownOption.say(self.lang, &[option])));
+        }
+        if self.rest.len() < low {
+            return Err(self.needs());
+        }
+        if let Some(extra) = self.rest.get(high) {
+            return Err(Fail::Usage(Say::Extra.say(self.lang, &[extra])));
+        }
+        Ok(&self.rest)
+    }
+}
+
+/// Reads a project list; a file that is there and cannot be understood is a damaged project.
+fn load_list(file: &str, lang: Lang) -> Result<Project, Fail> {
+    let path = Path::new(file);
+    Project::load(path).map_err(|e| {
+        let other_format = std::fs::read(path).is_ok_and(|b| b.starts_with(b"PK"));
+        if path.is_file() && !other_format {
+            Fail::Work(fill(Word::Damaged.tr(lang), &[&e]))
+        } else {
+            Fail::Work(e)
+        }
+    })
+}
+
+/// Reads an archive; a file that is there and cannot be understood is a damaged project.
+fn look(file: &str, lang: Lang) -> Result<archive::Contents, Fail> {
+    let path = Path::new(file);
+    archive::check(path).map_err(|e| {
+        if path.is_file() {
+            Fail::Work(fill(Word::Damaged.tr(lang), &[&e]))
+        } else {
+            Fail::Work(e)
+        }
+    })
+}
+
+/// Before an archive is worked on: it and the list of its working folder, when there is one, can be read.
+fn sound(file: &str, lang: Lang) -> Result<(), Fail> {
+    look(file, lang)?;
+    let list = archive::working_list(Path::new(file));
+    if list.is_file() {
+        load_list(&list.to_string_lossy(), lang)?;
+    }
+    Ok(())
+}
+
+fn problem(p: &Problem, lang: Lang) -> Fail {
+    Fail::Work(p.text(lang))
+}
+
+/// Writes a line of the history; a history that cannot be written does not undo what was done.
+fn log(lang: Lang, action: Action, project: &str, detail: &str) {
+    let full = recent::canonical(project).unwrap_or_else(|_| project.to_string());
+    let written = max_bytes().and_then(|max| {
+        history::add(
+            &data_dir().join(history::HISTORY_FILE),
+            action,
+            &full,
+            detail,
+            max,
+        )
+    });
+    if let Err(e) = written {
+        eprintln!("{}", Say::Note.say(lang, &[&e]));
+    }
+}
+
+fn remember(file: &str) -> Result<(), String> {
+    recent::add_with_limit(&data_dir().join("recent.txt"), file, max_bytes()?).map(|_| ())
+}
+
+fn notes(lang: Lang, notes: &[String]) {
+    for n in notes {
+        eprintln!("{}", Say::Note.say(lang, &[n]));
+    }
+}
+
+fn run(mut args: Vec<String>) -> Result<(), Fail> {
+    let lang = lang();
+    // what comes after `--` belongs to the program that is started
+    let own = args.iter().position(|a| a == "--").unwrap_or(args.len());
+    let asks_help = args[..own].iter().any(|a| a == "--help" || a == "-h");
+    if args.is_empty() || args[0] == "help" || asks_help {
+        println!("{}", help(lang));
         return Ok(());
     }
     let cmd = args.remove(0);
+    let mut a = Args {
+        command: &cmd,
+        rest: args,
+        lang,
+    };
     match cmd.as_str() {
-        "list" => {
-            let all = if let Some(i) = args.iter().position(|a| a == "--all") {
-                args.remove(i);
-                true
-            } else {
-                false
-            };
-            let ws = workspace(&mut args);
-            let (modules, problems) = discover_with_limit(&ws, max_bytes()?);
-            for m in modules.iter().filter(|m| all || m.is_desktop()) {
-                let built = if find_binary(m).is_some() {
-                    "built"
-                } else {
-                    "not built"
-                };
-                println!(
-                    "{:<28} {:<10} {:<12} {:<9} {built}",
-                    m.name, m.version, m.maturity, m.role
-                );
-            }
-            for p in problems {
-                eprintln!("skipped: {p}");
-            }
-            Ok(())
-        }
-        "launch" => {
-            // what is started comes from the folder of the configuration file only: not from the current directory, the command line or the environment
-            let lang = language();
-            let config = data_dir();
-            let ws = configured_workspace(&config, lang)?;
-            // only the options before `--` are the launcher's: the rest belongs to the program that is started
-            let own = args.iter().position(|a| a == "--").unwrap_or(args.len());
-            if args[..own].iter().any(|a| a == "--workspace") {
-                return Err(message(
-                    Msg::NoWorkspace,
-                    lang,
-                    &config.join(CONFIG_FILE).display().to_string(),
-                ));
-            }
-            let split = args.iter().position(|a| a == "--").unwrap_or(args.len());
-            let rest: Vec<String> = args.split_off(split).into_iter().skip(1).collect();
-            let name = args
-                .first()
-                .ok_or("launch needs the name of a program (see list)")?;
-            let (modules, _) = discover_with_limit(&ws, max_bytes()?);
-            let module = find_module(&modules, name)
-                .ok_or_else(|| format!("{name}: no such program in {}", ws.display()))?;
-            let bin = resolve(module, &ws, lang)?;
-            let out = supervise(&bin, &rest, Settings::load(&config)?.policy())?;
-            if out.signalled {
-                // the operator (or the system) ended it: that is not a failure and it is not started again
-                eprintln!("{}: it was ended by a signal", module.name);
-                return Ok(());
-            }
-            if out.gave_up {
-                return Err(format!(
-                    "{}: it failed {} times in a row (last code {:?})",
-                    module.name, out.runs, out.last_code
-                ));
-            }
-            Ok(())
-        }
+        "list" => list(a),
+        "launch" => launch(a),
         "new-project" => {
-            let (file, name) = (
-                args.first().ok_or("new-project needs a file")?,
-                args.get(1).ok_or("new-project needs a name")?,
-            );
-            eh3d_suite_launcher::project::create_file(file, name)?;
-            recent::add_with_limit(&data_dir().join("recent.txt"), file, max_bytes()?)?;
-            println!("written {file}");
+            let args = a.exactly(2)?;
+            let (file, name) = (&args[0], &args[1]);
+            if archive::is_archive(Path::new(file)) {
+                archive::create(Path::new(file), name)?;
+            } else {
+                project::create_file(file, name)?;
+            }
+            remember(file)?;
+            log(lang, Action::Created, file, "");
+            println!("{}", Say::Written.say(lang, &[file]));
             Ok(())
         }
         "add-layer" => {
-            let (file, layer) = (
-                args.first().ok_or("add-layer needs a project file")?,
-                args.get(1).ok_or("add-layer needs a layer file")?,
+            let args = a.exactly(2)?;
+            let (file, layer) = (&args[0], &args[1]);
+            let count = if archive::is_archive(Path::new(file)) {
+                sound(file, lang)?;
+                let saved = archive::add_file(Path::new(file), Path::new(layer))
+                    .map_err(|p| problem(&p, lang))?;
+                notes(lang, &saved.notes);
+                saved.files
+            } else {
+                load_list(file, lang)?;
+                project::add_layer_to_file(Path::new(file), Path::new(layer))?
+            };
+            log(lang, Action::Added, file, layer);
+            println!("{}", Say::Added.say(lang, &[layer, &count.to_string()]));
+            Ok(())
+        }
+        "remove-layer" => {
+            let args = a.exactly(2)?;
+            let (file, layer) = (&args[0], &args[1]);
+            let count = if archive::is_archive(Path::new(file)) {
+                sound(file, lang)?;
+                let saved =
+                    archive::remove_file(Path::new(file), layer).map_err(|p| problem(&p, lang))?;
+                notes(lang, &saved.notes);
+                saved.files
+            } else {
+                load_list(file, lang)?;
+                project::remove_layer_from_file(Path::new(file), layer)?
+            };
+            log(lang, Action::Removed, file, layer);
+            println!("{}", Say::Removed.say(lang, &[layer, &count.to_string()]));
+            Ok(())
+        }
+        "save" => {
+            let allow = Allow {
+                changed_files: a.flag("--accept-changes"),
+                replace_job: a.flag("--replace-job"),
+            };
+            let file = &a.exactly(1)?[0];
+            sound(file, lang)?;
+            let saved = archive::save(Path::new(file), allow).map_err(|p| problem(&p, lang))?;
+            notes(lang, &saved.notes);
+            log(lang, Action::Saved, file, "");
+            println!(
+                "{}",
+                fill(Word::Saved.tr(lang), &[file, &saved.files.to_string()])
             );
-            let count =
-                eh3d_suite_launcher::project::add_layer_to_file(Path::new(file), Path::new(layer))?;
-            println!("added {layer} ({count} files in the project)");
             Ok(())
         }
         "pack" => {
-            let (list, out) = (
-                args.first().ok_or("pack needs a project list")?,
-                args.get(1).ok_or("pack needs the archive to write")?,
-            );
-            let (count, notes) =
-                eh3d_suite_launcher::archive::pack(Path::new(list), Path::new(out))?;
-            for n in notes {
-                eprintln!("note: {n}");
-            }
-            println!("{count} files packed into {out}");
+            let args = a.exactly(2)?;
+            let (list, out) = (&args[0], &args[1]);
+            load_list(list, lang)?;
+            let (count, told) = archive::pack(Path::new(list), Path::new(out))?;
+            notes(lang, &told);
+            log(lang, Action::Packed, out, list);
+            println!("{}", Say::Packed.say(lang, &[&count.to_string(), out]));
             Ok(())
         }
         "unpack" => {
-            let (archive, dir) = (
-                args.first().ok_or("unpack needs an archive")?,
-                args.get(1).ok_or("unpack needs a folder")?,
-            );
-            let (list, count) =
-                eh3d_suite_launcher::archive::unpack(Path::new(archive), Path::new(dir))?;
+            let args = a.exactly(2)?;
+            let (file, dir) = (&args[0], &args[1]);
+            look(file, lang)?;
+            let (list, count) = archive::unpack(Path::new(file), Path::new(dir))?;
+            log(lang, Action::Unpacked, file, dir);
             println!(
-                "{count} files written; the project list is {}",
-                list.display()
+                "{}",
+                Say::Unpacked.say(lang, &[&count.to_string(), &list.display().to_string()])
             );
             Ok(())
         }
         "open" => {
-            let archive = args.first().ok_or("open needs a .eh3d archive")?;
-            let (list, count, fresh) = eh3d_suite_launcher::archive::open(Path::new(archive))?;
-            let list_text = list.to_string_lossy().into_owned();
-            recent::add_with_limit(&data_dir().join("recent.txt"), &list_text, max_bytes()?)?;
-            if fresh {
-                println!("{count} files written; the project list is {list_text}");
-            } else {
-                println!("{count} files; the project list that is there is {list_text}");
+            let file = &a.exactly(1)?[0];
+            if archive::is_archive(Path::new(file)) {
+                sound(file, lang)?;
+            }
+            let (list, count, fresh) = archive::open(Path::new(file))?;
+            remember(file)?;
+            log(lang, Action::Opened, file, "");
+            let say = if fresh { Say::Unpacked } else { Say::There };
+            println!(
+                "{}",
+                say.say(lang, &[&count.to_string(), &list.to_string_lossy()])
+            );
+            if !fresh {
+                let state = archive::status(Path::new(file))?;
+                if state.archive_changed {
+                    let why = Problem::ArchiveChanged(PathBuf::from(file)).text(lang);
+                    eprintln!("{}", Say::Note.say(lang, &[&why]));
+                } else if state.unsaved {
+                    let why = fill(Word::Unsaved.tr(lang), &[file]);
+                    eprintln!("{}", Say::Note.say(lang, &[&why]));
+                }
             }
             Ok(())
         }
-        "verify" => {
-            let file = args.first().ok_or("verify needs a project file")?;
-            let root = Path::new(file)
-                .parent()
-                .filter(|p| !p.as_os_str().is_empty())
-                .unwrap_or(Path::new("."));
-            let p = Project::load(Path::new(file))?;
-            let problems = p.verify(root);
-            if problems.is_empty() {
-                let unchecked = p.unchecked();
-                if unchecked.is_empty() {
-                    println!(
-                        "{}: {} files, all there and unchanged",
-                        p.name,
-                        p.layers.len()
-                    );
+        "verify" => verify(&a.exactly(1)?[0], lang),
+        "info" => info(&a.exactly(1)?[0], lang),
+        "recent" => recent_command(a),
+        "history" => {
+            let file = a.between(0, 1)?.first();
+            let mut entries = history::load(&data_dir().join(history::HISTORY_FILE), max_bytes()?)?;
+            if let Some(file) = file {
+                let full = recent::canonical(file).unwrap_or_else(|_| file.clone());
+                entries = history::of_project(&entries, &full);
+            }
+            for e in &entries {
+                println!("{}", e.text(lang));
+            }
+            if entries.is_empty() {
+                println!("{}", Word::NoHistory.tr(lang));
+            }
+            Ok(())
+        }
+        other => Err(Fail::Usage(Say::UnknownCommand.say(lang, &[other]))),
+    }
+}
+
+fn list(mut a: Args) -> Result<(), Fail> {
+    let all = a.flag("--all");
+    let mut ws = None;
+    if let Some(i) = a.rest.iter().position(|x| x == "--workspace") {
+        if i + 1 >= a.rest.len() {
+            return Err(a.needs());
+        }
+        ws = Some(PathBuf::from(a.rest.remove(i + 1)));
+        a.rest.remove(i);
+    }
+    a.exactly(0)?;
+    let ws = ws
+        .or_else(|| env::var_os("EH3D_WORKSPACE").map(PathBuf::from))
+        .unwrap_or_else(|| PathBuf::from(".."));
+    let (modules, problems) = discover_with_limit(&ws, max_bytes()?);
+    for m in modules.iter().filter(|m| all || m.is_desktop()) {
+        let built = if find_binary(m).is_some() {
+            Word::Built
+        } else {
+            Word::NotBuilt
+        };
+        println!(
+            "{:<28} {:<10} {:<12} {:<9} {}",
+            m.name,
+            m.version,
+            m.maturity,
+            m.role,
+            built.tr(a.lang)
+        );
+    }
+    for p in problems {
+        eprintln!("skipped: {p}");
+    }
+    Ok(())
+}
+
+fn launch(mut a: Args) -> Result<(), Fail> {
+    // what is started comes from the folder of the configuration file only: not from the current directory, the command line or the environment
+    let code = a.lang.code();
+    let config = data_dir();
+    let ws = configured_workspace(&config, code)?;
+    // only the options before `--` are the launcher's: the rest belongs to the program that is started
+    let split = a
+        .rest
+        .iter()
+        .position(|x| x == "--")
+        .unwrap_or(a.rest.len());
+    let passed: Vec<String> = a.rest.split_off(split).into_iter().skip(1).collect();
+    if a.rest.iter().any(|x| x == "--workspace") {
+        return Err(Fail::Work(message(
+            Msg::NoWorkspace,
+            code,
+            &config.join(CONFIG_FILE).display().to_string(),
+        )));
+    }
+    let name = a.exactly(1)?[0].clone();
+    let (modules, _) = discover_with_limit(&ws, max_bytes()?);
+    let module = find_module(&modules, &name)
+        .ok_or_else(|| format!("{name}: no such program in {}", ws.display()))?;
+    let bin = resolve(module, &ws, code)?;
+    let out = supervise(&bin, &passed, Settings::load(&config)?.policy())?;
+    if out.signalled {
+        // the operator (or the system) ended it: that is not a failure and it is not started again
+        eprintln!("{}", Say::Signal.say(a.lang, &[&module.name]));
+        return Ok(());
+    }
+    if out.gave_up {
+        let last = out
+            .last_code
+            .map_or_else(|| "-".to_string(), |c| c.to_string());
+        return Err(Fail::Work(
+            Say::GaveUp.say(a.lang, &[&module.name, &out.runs.to_string(), &last]),
+        ));
+    }
+    Ok(())
+}
+
+/// The sentence of a list of files that are all there.
+fn all_there(lang: Lang, name: &str, files: usize, unchecked: &[&str]) -> String {
+    if unchecked.is_empty() {
+        Say::Verified.say(lang, &[name, &files.to_string()])
+    } else {
+        // a layer with no checksum cannot be said to be unchanged
+        Say::Partly.say(
+            lang,
+            &[
+                name,
+                &files.to_string(),
+                &unchecked.len().to_string(),
+                &unchecked.join(", "),
+            ],
+        )
+    }
+}
+
+fn verify(file: &str, lang: Lang) -> Result<(), Fail> {
+    let is_archive = archive::is_archive(Path::new(file));
+    let list = if is_archive {
+        let contents = look(file, lang)?;
+        let list = archive::working_list(Path::new(file));
+        if !list.is_file() {
+            // nothing has been unpacked: what the archive holds is what was checked when it was read
+            println!(
+                "{}",
+                all_there(lang, &contents.name, contents.files.len(), &[])
+            );
+            return Ok(());
+        }
+        list
+    } else {
+        PathBuf::from(file)
+    };
+    let root = list
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    let p = load_list(&list.to_string_lossy(), lang)?;
+    let problems = p.verify(root);
+    if !problems.is_empty() {
+        return Err(Fail::Work(problems.join("\n")));
+    }
+    println!(
+        "{}",
+        all_there(lang, &p.name, p.layers.len(), &p.unchecked())
+    );
+    if is_archive {
+        let state = archive::status(Path::new(file))?;
+        if state.archive_changed {
+            return Err(problem(&Problem::ArchiveChanged(PathBuf::from(file)), lang));
+        }
+        if state.unsaved {
+            return Err(Fail::Work(fill(Word::Unsaved.tr(lang), &[file])));
+        }
+        println!("{}", fill(Word::InSync.tr(lang), &[file]));
+    }
+    Ok(())
+}
+
+fn info(file: &str, lang: Lang) -> Result<(), Fail> {
+    let is_archive = archive::is_archive(Path::new(file));
+    let opened = archive::working_list(Path::new(file)).is_file();
+    let (name, files, zero) = if is_archive && !opened {
+        let c = look(file, lang)?;
+        (c.name, c.files, c.zero)
+    } else {
+        let list = if is_archive {
+            sound(file, lang)?;
+            archive::working_list(Path::new(file))
+        } else {
+            PathBuf::from(file)
+        };
+        let p = load_list(&list.to_string_lossy(), lang)?;
+        let files = p
+            .layers
+            .iter()
+            .map(|l| (l.path.clone(), l.kind.key().to_string()))
+            .collect();
+        (p.name, files, p.zero)
+    };
+    println!(
+        "{}",
+        fill(Word::Opened.tr(lang), &[&name, &files.len().to_string()])
+    );
+    for (path, kind) in &files {
+        println!("  {path}  ({kind})");
+    }
+    println!(
+        "{}",
+        Say::Zero.say(lang, &[&zero.0.to_string(), &zero.1.to_string()])
+    );
+    if is_archive && opened {
+        let state = archive::status(Path::new(file))?;
+        let line = if state.archive_changed {
+            Problem::ArchiveChanged(PathBuf::from(file)).text(lang)
+        } else if state.unsaved {
+            fill(Word::Unsaved.tr(lang), &[file])
+        } else {
+            fill(Word::InSync.tr(lang), &[file])
+        };
+        println!("{line}");
+    }
+    Ok(())
+}
+
+fn recent_command(a: Args) -> Result<(), Fail> {
+    let path = data_dir().join("recent.txt");
+    let args = a.between(0, 2)?;
+    match (args.first().map(String::as_str), args.get(1)) {
+        (None, _) => {
+            for e in recent::load_checked(&path, max_bytes()?)? {
+                if Path::new(&e).is_file() {
+                    println!("{e}");
                 } else {
-                    // a layer with no checksum cannot be said to be unchanged
-                    println!(
-                        "{}: {} files, all there; {} without a checksum, not verified: {}",
-                        p.name,
-                        p.layers.len(),
-                        unchecked.len(),
-                        unchecked.join(", ")
-                    );
+                    println!("{e}  ({})", Word::Missing.tr(a.lang));
                 }
-                Ok(())
-            } else {
-                Err(problems.join("\n"))
             }
         }
-        "recent" => {
-            let path = data_dir().join("recent.txt");
-            let list = if args.first().map(String::as_str) == Some("add") {
-                let file = args.get(1).ok_or("recent add needs a file")?;
-                recent::add_with_limit(&path, file, max_bytes()?)?
-            } else {
-                recent::load_checked(&path, max_bytes()?)?
-            };
-            for e in &list {
+        (Some("add"), Some(file)) => {
+            for e in recent::add_with_limit(&path, file, max_bytes()?)? {
                 println!("{e}");
             }
-            Ok(())
         }
-        other => Err(format!("{other}: unknown command (see help)")),
+        (Some("remove"), Some(file)) => {
+            recent::remove(&path, file, max_bytes()?)?;
+            println!("{}", Say::Forgotten.say(a.lang, &[file]));
+        }
+        (Some("clear"), None) => {
+            recent::clear(&path)?;
+            println!("{}", Say::Cleared.say(a.lang, &[]));
+        }
+        (Some("add" | "remove"), None) => return Err(a.needs()),
+        (Some("clear"), Some(extra)) => return Err(Fail::Usage(Say::Extra.say(a.lang, &[extra]))),
+        (Some(other), _) => return Err(Fail::Usage(Say::UnknownCommand.say(a.lang, &[other]))),
     }
+    Ok(())
 }
 
 fn main() -> ExitCode {
     match run(env::args().skip(1).collect()) {
         Ok(()) => ExitCode::SUCCESS,
-        Err(e) => {
-            eprintln!("error: {e}");
-            ExitCode::from(if is_usage(&e) { 2 } else { 1 })
+        Err(failure) => {
+            let (why, code) = match failure {
+                Fail::Usage(why) => (why, EXIT_USAGE),
+                Fail::Work(why) => (why, EXIT_FAILURE),
+            };
+            eprintln!("{}", Say::Error.say(lang(), &[&why]));
+            ExitCode::from(code)
         }
     }
-}
-
-/// Whether an error is a wrong use of the command line (an unknown command or option, a value that does not make sense or something a command needs that is
-/// missing), which ends with 2; every other error is a failure of the work (a file that cannot be read or written), which ends with 1.
-fn is_usage(message: &str) -> bool {
-    const USAGE: [&str; 7] = [
-        "unknown ",
-        "(see help)",
-        "unexpected argument",
-        " needs ",
-        "is not a number",
-        " must be ",
-        "is given twice",
-    ];
-    // a missing configuration file is a failure of the setup, not a wrong use of the command
-    !message.contains("configuration file") && USAGE.iter().any(|m| message.contains(m))
 }

@@ -121,24 +121,44 @@ impl App {
                 if self.win.recent.is_empty() {
                     ui.label(egui::RichText::new(Msg::NoRecent.tr(lang)).color(DIM));
                 }
-                let mut open = None;
+                let (mut open, mut forget, mut clear) = (None, None, false);
                 egui::ScrollArea::vertical().show(ui, |ui| {
                     for (i, entry) in self.win.recent.iter().enumerate() {
-                        let name = Path::new(entry)
+                        let mut name = Path::new(entry)
                             .file_name()
                             .map(|n| n.to_string_lossy().into_owned())
                             .unwrap_or_else(|| entry.clone());
-                        if ui
-                            .selectable_label(false, name)
-                            .on_hover_text(entry.as_str())
-                            .clicked()
-                        {
+                        let mut text = egui::RichText::new(name.as_str());
+                        if !Path::new(entry).is_file() {
+                            name = format!("{name} ({})", Msg::Missing.tr(lang));
+                            text = egui::RichText::new(name).color(DIM);
+                        }
+                        let row = ui
+                            .selectable_label(false, text)
+                            .on_hover_text(entry.as_str());
+                        if row.clicked() {
                             open = Some(i);
                         }
+                        row.context_menu(|ui| {
+                            if ui.button(Msg::Forget.tr(lang)).clicked() {
+                                forget = Some(i);
+                                ui.close();
+                            }
+                        });
+                    }
+                    if !self.win.recent.is_empty() {
+                        ui.add_space(8.0);
+                        clear = ui.small_button(Msg::ClearList.tr(lang)).clicked();
                     }
                 });
                 if let Some(i) = open {
                     self.win.open_recent(i);
+                }
+                if let Some(i) = forget {
+                    self.win.forget_recent(i);
+                }
+                if clear {
+                    self.win.clear_recent();
                 }
             });
     }
@@ -150,7 +170,8 @@ impl App {
             ui.label(egui::RichText::new(Msg::NoProjectHint.tr(lang)).color(DIM));
             return;
         };
-        let title = format!("{} - {}", open.project.name, open.file.display());
+        let title = format!("{} - {}", open.project.name, open.path().display());
+        let is_archive = open.archive.is_some();
         let rows: Vec<(String, String)> = open
             .project
             .layers
@@ -159,11 +180,22 @@ impl App {
             .collect();
         ui.label(egui::RichText::new(title).strong());
         let (mut add, mut verify, mut remove) = (false, false, None);
+        let mut save = None;
         ui.horizontal(|ui| {
             add = ui.button(Msg::AddLayer.tr(lang)).clicked();
             verify = ui.button(Msg::VerifyFiles.tr(lang)).clicked();
             ui.checkbox(&mut self.win.with_project, Msg::WithProject.tr(lang));
         });
+        if is_archive {
+            ui.horizontal(|ui| {
+                if ui.button(Msg::Save.tr(lang)).clicked() {
+                    save = Some(false);
+                }
+                if ui.button(Msg::SaveChanged.tr(lang)).clicked() {
+                    save = Some(true);
+                }
+            });
+        }
         if rows.is_empty() {
             ui.label(egui::RichText::new(Msg::NoLayers.tr(lang)).color(DIM));
         }
@@ -186,6 +218,18 @@ impl App {
         if let Some(i) = remove {
             self.win.remove_layer(i);
         }
+        if let Some(changed_files) = save {
+            self.win.save_archive(changed_files);
+        }
+        ui.add_space(4.0);
+        egui::CollapsingHeader::new(Msg::History.tr(lang)).show(ui, |ui| {
+            if self.win.history.is_empty() {
+                ui.label(egui::RichText::new(Msg::NoHistory.tr(lang)).color(DIM));
+            }
+            for entry in &self.win.history {
+                ui.label(egui::RichText::new(entry.text(lang)).color(DIM));
+            }
+        });
     }
 
     fn programs_section(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, lang: Lang) {

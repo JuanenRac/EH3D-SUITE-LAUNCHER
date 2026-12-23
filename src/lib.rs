@@ -10,8 +10,10 @@
 
 pub mod archive;
 pub mod browse;
+pub mod cli_text;
 #[cfg(feature = "gui")]
 pub mod gui;
+pub mod history;
 pub mod lang;
 pub mod launch;
 pub mod limit;

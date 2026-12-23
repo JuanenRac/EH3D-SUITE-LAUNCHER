@@ -180,7 +180,7 @@ fn the_commands_pack_and_unpack_and_say_what_they_did() {
     assert!(stderr.contains("already exists"), "{stderr}");
     let (code, _, stderr) = run(&["pack", list.to_str().unwrap()]);
     assert_ne!(code, Some(0));
-    assert!(stderr.contains("archive"), "{stderr}");
+    assert!(stderr.contains("ARCHIVE.eh3d"), "{stderr}");
     let (code, _, _) = run(&["unpack"]);
     assert_ne!(code, Some(0));
 }
@@ -268,7 +268,7 @@ fn the_command_open_remembers_the_list_of_an_archive() {
     let (code, stdout, _) = run(&["recent"]);
     assert_eq!(code, Some(0));
     assert_eq!(stdout.lines().count(), 1, "{stdout}");
-    assert!(stdout.contains("project.eh3dlist"), "{stdout}");
+    assert!(stdout.trim().ends_with("board.eh3d"), "{stdout}");
     let (code, _, stderr) = run(&["open"]);
     assert_ne!(code, Some(0));
     assert!(stderr.contains(".eh3d"), "{stderr}");

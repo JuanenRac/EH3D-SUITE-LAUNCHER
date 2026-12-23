@@ -7,8 +7,9 @@
 //! running. The screen (`gui`, built with the `gui` feature) only draws this and passes on what the person does, so everything here is tested as plain code. Every check is the
 //! one the command line makes (the same functions of the library), and an error is the message of the library.
 
-use crate::archive;
+use crate::archive::{self, Allow, Problem};
 use crate::browse::{self, Browser};
+use crate::history::{self, Action};
 use crate::lang::{fill, Lang, Msg};
 use crate::launch::{
     configured_workspace, message, resolve, supervise, Msg as LaunchMsg, Outcome, Policy,
@@ -24,9 +25,11 @@ pub const OWN_NAME: &str = "EH3D-SUITE-LAUNCHER";
 /// The file of the recent projects, in the folder of the launcher.
 pub const RECENT_FILE: &str = "recent.txt";
 /// The extensions the dialog offers for a project and for the files of a project.
-pub const PROJECT_EXTENSIONS: [&str; 1] = [project::EXTENSION];
+pub const PROJECT_EXTENSIONS: [&str; 2] = [archive::ARCHIVE_EXTENSION, project::EXTENSION];
+/// How many lines of the history of the open project the window shows.
+pub const HISTORY_SHOWN: usize = 10;
 /// What the dialog of opening a project lists: the project lists and the `.eh3d` archives.
-pub const OPEN_EXTENSIONS: [&str; 2] = [project::EXTENSION, archive::ARCHIVE_EXTENSION];
+pub const OPEN_EXTENSIONS: [&str; 2] = [archive::ARCHIVE_EXTENSION, project::EXTENSION];
 pub const LAYER_EXTENSIONS: [&str; 22] = [
     "gbr", "gtl", "gbl", "gts", "gbs", "gto", "gbo", "gtp", "gbp", "gko", "gm1", "ger", "drl",
     "ncd", "xln", "exc", "plt", "hpgl", "nc", "gcode", "pos", "csv",
@@ -49,11 +52,19 @@ impl Program {
     }
 }
 
-/// The project that is open: its file and what it holds.
+/// The project that is open: its list and what it holds, and the archive that the list is the working folder of, when there is one.
 #[derive(Debug, Clone, PartialEq)]
 pub struct OpenProject {
     pub file: PathBuf,
     pub project: Project,
+    pub archive: Option<PathBuf>,
+}
+
+impl OpenProject {
+    /// The file a person knows the project by: the archive, or else the list.
+    pub fn path(&self) -> &Path {
+        self.archive.as_deref().unwrap_or(&self.file)
+    }
 }
 
 /// What the window last said to the person.
@@ -74,6 +85,14 @@ pub enum Status {
     LayerRemoved {
         layer: String,
         files: usize,
+    },
+    Saved {
+        file: String,
+        files: usize,
+    },
+    /// The folder of an archive project has changes that are not in it (`file`).
+    Unsaved {
+        file: String,
     },
     Verified {
         name: String,
@@ -132,6 +151,10 @@ impl Status {
                 Msg::LayerRemoved.tr(lang),
                 &[layer.as_str(), n(*files).as_str()],
             ),
+            Status::Saved { file, files } => {
+                fill(Msg::Saved.tr(lang), &[file.as_str(), n(*files).as_str()])
+            }
+            Status::Unsaved { file } => fill(Msg::Unsaved.tr(lang), &[file.as_str()]),
             Status::Verified { name, files } => {
                 fill(Msg::Verified.tr(lang), &[name.as_str(), n(*files).as_str()])
             }
@@ -177,6 +200,7 @@ impl Status {
         matches!(
             self,
             Status::VerifyFailed { .. }
+                | Status::Unsaved { .. }
                 | Status::GaveUp { .. }
                 | Status::Failed(_)
                 | Status::NoProjectOpen
@@ -230,6 +254,8 @@ pub struct Window {
     /// The folders of the workspace whose manifest could not be read, each with its reason.
     pub skipped: Vec<String>,
     pub recent: Vec<String>,
+    /// The latest lines of the history of the open project, the newest first.
+    pub history: Vec<history::Entry>,
     pub project: Option<OpenProject>,
     /// The lines that go with the last status: the problems found by verifying.
     pub details: Vec<String>,
@@ -261,6 +287,7 @@ impl Window {
             programs: Vec::new(),
             skipped: Vec::new(),
             recent: Vec::new(),
+            history: Vec::new(),
             project: None,
             details: Vec::new(),
             status: Status::Ready,
@@ -289,6 +316,7 @@ impl Window {
             programs: Vec::new(),
             skipped: Vec::new(),
             recent: Vec::new(),
+            history: Vec::new(),
             project: None,
             details: Vec::new(),
             status: Status::Ready,
@@ -425,54 +453,107 @@ impl Window {
         }
     }
 
-    /// Opens a project list and puts it at the head of the recent ones. A `.eh3d` archive is unpacked beside itself the first time (`archive::open`) and its project list is opened.
+    fn history_path(&self) -> PathBuf {
+        self.data_dir.join(history::HISTORY_FILE)
+    }
+
+    /// Reads the history of the open project again. The window of a picture has none.
+    fn reload_history(&mut self) {
+        self.history.clear();
+        if self.ephemeral {
+            return;
+        }
+        let Some(open) = &self.project else {
+            return;
+        };
+        let entries =
+            history::load(&self.history_path(), self.settings.max_file_bytes()).unwrap_or_default();
+        self.history = history::of_project(&entries, &open.path().to_string_lossy());
+        self.history.truncate(HISTORY_SHOWN);
+    }
+
+    /// Writes a line of the history of the open project. A history that cannot be written does not undo what was done.
+    fn log(&mut self, action: Action, detail: &str) {
+        if self.ephemeral {
+            return;
+        }
+        if let Some(open) = &self.project {
+            let project = open.path().to_string_lossy().into_owned();
+            let _ = history::add(
+                &self.history_path(),
+                action,
+                &project,
+                detail,
+                self.settings.max_file_bytes(),
+            );
+        }
+        self.reload_history();
+    }
+
+    /// Opens a project and puts it at the head of the recent ones. A `.eh3d` archive is unpacked beside itself the first time (`archive::open`) and the list of its folder is worked
+    /// on; the archive is what is remembered.
     pub fn open_project(&mut self, file: &Path) -> bool {
         if archive::is_archive(file) {
             return match archive::open(file) {
-                Ok((list, _, _)) => self.open_list(&list),
+                Ok((list, _, _)) => self.open_list(&list, Some(file.to_path_buf())),
                 Err(e) => self.fail(e),
             };
         }
-        self.open_list(file)
+        // a list that is the working folder of an archive is that archive
+        let linked = archive::archive_of(file);
+        self.open_list(file, linked)
     }
 
-    fn open_list(&mut self, file: &Path) -> bool {
-        let full = if self.ephemeral {
-            // the window of a picture shows the path as it was given
-            if !file.is_file() {
-                return self.fail(format!("{}: not a file", file.display()));
-            }
-            file.to_string_lossy().into_owned()
-        } else {
-            match recent::canonical(&file.to_string_lossy()) {
-                Ok(f) => f,
-                Err(e) => return self.fail(e),
+    fn open_list(&mut self, file: &Path, archive: Option<PathBuf>) -> bool {
+        // the window of a picture shows the paths as they were given
+        let ephemeral = self.ephemeral;
+        let full = |f: &Path| -> Result<PathBuf, String> {
+            if !ephemeral {
+                recent::canonical(&f.to_string_lossy()).map(PathBuf::from)
+            } else if f.is_file() {
+                Ok(f.to_path_buf())
+            } else {
+                Err(format!("{}: not a file", f.display()))
             }
         };
-        let loaded = match Project::load(Path::new(&full)) {
+        let paths = full(file).and_then(|list| match archive {
+            Some(a) => full(&a).map(|a| (list, Some(a))),
+            None => Ok((list, None)),
+        });
+        let (list, archive) = match paths {
             Ok(p) => p,
             Err(e) => return self.fail(e),
+        };
+        let loaded = match Project::load(&list) {
+            Ok(p) => p,
+            Err(e) => {
+                let why = fill(Msg::Damaged.tr(self.lang), &[e.as_str()]);
+                return self.fail(why);
+            }
         };
         self.details.clear();
         self.status = Status::Opened {
             name: loaded.name.clone(),
             files: loaded.layers.len(),
         };
-        self.project = Some(OpenProject {
-            file: PathBuf::from(&full),
+        let open = OpenProject {
+            file: list,
             project: loaded,
-        });
+            archive,
+        };
+        let shown = open.path().to_string_lossy().into_owned();
+        self.project = Some(open);
         if self.ephemeral {
-            recent::remember(&mut self.recent, &full);
-        } else {
-            match recent::add_with_limit(&self.recent_path(), &full, self.settings.max_file_bytes())
-            {
-                Ok(list) => self.recent = list,
-                Err(e) => {
-                    self.status = Status::Failed(e);
-                }
+            recent::remember(&mut self.recent, &shown);
+            return true;
+        }
+        match recent::add_with_limit(&self.recent_path(), &shown, self.settings.max_file_bytes()) {
+            Ok(list) => self.recent = list,
+            Err(e) => {
+                self.status = Status::Failed(e);
             }
         }
+        self.log(Action::Opened, "");
         true
     }
 
@@ -484,9 +565,41 @@ impl Window {
         }
     }
 
-    /// Writes an empty project list (the checks of `new-project`) and opens it.
+    /// Takes the project at `index` out of the recent ones (the project itself is not touched).
+    pub fn forget_recent(&mut self, index: usize) -> bool {
+        let Some(entry) = self.recent.get(index).cloned() else {
+            return false;
+        };
+        if !self.ephemeral {
+            if let Err(e) =
+                recent::remove(&self.recent_path(), &entry, self.settings.max_file_bytes())
+            {
+                return self.fail(e);
+            }
+        }
+        self.recent.remove(index);
+        true
+    }
+
+    /// Empties the list of recent projects.
+    pub fn clear_recent(&mut self) -> bool {
+        if !self.ephemeral {
+            if let Err(e) = recent::clear(&self.recent_path()) {
+                return self.fail(e);
+            }
+        }
+        self.recent.clear();
+        true
+    }
+
+    /// Writes a new empty project (an archive for a name that ends in `.eh3d`, the checks of `new-project`) and opens it.
     pub fn new_project(&mut self, file: &Path, name: &str) -> bool {
-        if let Err(e) = project::create_file(&file.to_string_lossy(), name) {
+        let written = if archive::is_archive(file) {
+            archive::create(file, name).map(|_| ())
+        } else {
+            project::create_file(&file.to_string_lossy(), name)
+        };
+        if let Err(e) = written {
             return self.fail(e);
         }
         if !self.open_project(file) {
@@ -496,6 +609,7 @@ impl Window {
             self.status = Status::Created {
                 file: file.display().to_string(),
             };
+            self.log(Action::Created, "");
         }
         true
     }
@@ -516,15 +630,20 @@ impl Window {
         }
     }
 
-    /// Adds a file to the open project (the checks of `add-layer`: it must lie under the folder of the project and not be in it yet).
+    /// Adds a file to the open project. An archive project takes a copy of a file from another folder and is saved (`archive::add_file`); a list only takes a file under its folder.
     pub fn add_layer(&mut self, layer: &Path) -> bool {
         let Some(open) = &self.project else {
             self.details.clear();
             self.status = Status::NoProjectOpen;
             return false;
         };
-        let file = open.file.clone();
-        match project::add_layer_to_file(&file, layer) {
+        let added = match &open.archive {
+            Some(a) => archive::add_file(a, layer)
+                .map(|s| s.files)
+                .map_err(|p| p.text(self.lang)),
+            None => project::add_layer_to_file(&open.file, layer),
+        };
+        match added {
             Ok(files) => {
                 if !self.reload_project() {
                     return false;
@@ -534,13 +653,14 @@ impl Window {
                     layer: layer.display().to_string(),
                     files,
                 };
+                self.log(Action::Added, &layer.display().to_string());
                 true
             }
             Err(e) => self.fail(e),
         }
     }
 
-    /// Takes the file at `index` out of the open project (the file itself is not touched).
+    /// Takes the file at `index` out of the open project (the file itself is not touched); an archive project is saved.
     pub fn remove_layer(&mut self, index: usize) -> bool {
         let Some(open) = &self.project else {
             self.details.clear();
@@ -550,17 +670,51 @@ impl Window {
         let Some(layer) = open.project.layers.get(index).map(|l| l.path.clone()) else {
             return false;
         };
-        let file = open.file.clone();
-        match project::remove_layer_from_file(&file, &layer) {
+        let removed = match &open.archive {
+            Some(a) => archive::remove_file(a, &layer)
+                .map(|s| s.files)
+                .map_err(|p| p.text(self.lang)),
+            None => project::remove_layer_from_file(&open.file, &layer),
+        };
+        match removed {
             Ok(files) => {
                 if !self.reload_project() {
                     return false;
                 }
                 self.details.clear();
+                self.log(Action::Removed, &layer);
                 self.status = Status::LayerRemoved { layer, files };
                 true
             }
             Err(e) => self.fail(e),
+        }
+    }
+
+    /// Writes the folder of an archive project back into the archive (`archive::save`); with `changed_files` the files changed there are recorded again.
+    pub fn save_archive(&mut self, changed_files: bool) -> bool {
+        let Some(file) = self.project.as_ref().and_then(|p| p.archive.clone()) else {
+            self.details.clear();
+            self.status = Status::NoProjectOpen;
+            return false;
+        };
+        let allow = Allow {
+            changed_files,
+            replace_job: false,
+        };
+        match archive::save(&file, allow) {
+            Ok(saved) => {
+                if !self.reload_project() {
+                    return false;
+                }
+                self.details = saved.notes;
+                self.status = Status::Saved {
+                    file: file.display().to_string(),
+                    files: saved.files,
+                };
+                self.log(Action::Saved, "");
+                true
+            }
+            Err(e) => self.fail(e.text(self.lang)),
         }
     }
 
@@ -593,6 +747,9 @@ impl Window {
         } else if unchecked.is_empty() {
             self.details.clear();
             self.status = Status::Verified { name, files };
+            if let Some(a) = open.archive.clone() {
+                self.check_saved(&a);
+            }
         } else {
             self.details.clear();
             self.status = Status::VerifiedPartly {
@@ -600,6 +757,25 @@ impl Window {
                 files,
                 unchecked,
             };
+        }
+    }
+
+    /// Says when the folder of an archive project and the archive do not hold the same job. Returns true when they do.
+    fn check_saved(&mut self, file: &Path) -> bool {
+        match archive::status(file) {
+            Ok(s) if s.archive_changed => {
+                let why = Problem::ArchiveChanged(file.to_path_buf()).text(self.lang);
+                self.fail(why)
+            }
+            Ok(s) if s.unsaved => {
+                self.details.clear();
+                self.status = Status::Unsaved {
+                    file: file.display().to_string(),
+                };
+                false
+            }
+            Ok(_) => true,
+            Err(e) => self.fail(e),
         }
     }
 
@@ -630,10 +806,21 @@ impl Window {
                 return None;
             }
         };
-        let args = match (&self.project, self.with_project) {
-            (Some(open), true) => vec![open.file.to_string_lossy().into_owned()],
-            _ => Vec::new(),
-        };
+        // the programs of the suite read the archive, so it has to hold what the folder holds
+        let archive = self
+            .project
+            .as_ref()
+            .filter(|_| self.with_project)
+            .and_then(|p| p.archive.clone());
+        if archive.is_some_and(|a| !self.check_saved(&a)) {
+            return None;
+        }
+        let args: Vec<String> = self
+            .project
+            .iter()
+            .filter(|_| self.with_project)
+            .map(|p| p.path().to_string_lossy().into_owned())
+            .collect();
         self.running.push(module.name.clone());
         self.details.clear();
         self.status = Status::Running {
@@ -834,11 +1021,13 @@ mod tests {
         d.file_name = "job".to_string();
         d.project_name = "Job".to_string();
         assert!(w.accept(&d, None));
-        assert!(jobs.join("job.eh3dlist").is_file());
+        // a name with no extension is an archive with its files
+        assert!(jobs.join("job.eh3d").is_file());
+        assert!(jobs.join("job_files").join("project.eh3dlist").is_file());
         // a dialog that opens a file does nothing until a file is chosen
         let open = w.dialog(DialogKind::OpenProject);
         assert!(!w.accept(&open, None));
-        assert!(w.accept(&open, Some(jobs.join("job.eh3dlist"))));
+        assert!(w.accept(&open, Some(jobs.join("job.eh3d"))));
         // the dialog of the files of a project shows every file
         assert!(w.dialog(DialogKind::AddLayer).browser.show_all);
         assert!(!open.browser.show_all);
@@ -863,14 +1052,90 @@ mod tests {
             .file
             .ends_with(Path::new("p_files").join("project.eh3dlist")));
         assert!(matches!(other.status, Status::Opened { files: 1, .. }));
-        // the list is what is remembered, and the dialog offers archives to open but not to create
-        assert!(other.recent[0].ends_with("project.eh3dlist"));
+        // the archive is what is remembered, and the dialogs offer archives to open and to create
+        assert!(other.recent[0].ends_with("p.eh3d"));
+        assert!(open.archive.as_ref().unwrap().ends_with("p.eh3d"));
         assert!(OPEN_EXTENSIONS.contains(&"eh3d"));
-        assert!(!PROJECT_EXTENSIONS.contains(&"eh3d"));
+        assert_eq!(PROJECT_EXTENSIONS[0], "eh3d");
         // a file that is not an archive with that name is refused
         fs::write(jobs.join("bad.eh3d"), "x").unwrap();
         assert!(!other.open_project(&jobs.join("bad.eh3d")));
         assert!(other.status.is_problem());
+    }
+
+    #[test]
+    fn an_archive_project_takes_files_from_anywhere_and_is_saved_at_once() {
+        let (ws, data, jobs) = setup("archive-edit");
+        let mut w = english(&data);
+        let archive_file = jobs.join("b.eh3d");
+        assert!(w.new_project(&archive_file, "B"));
+        let outside = ws.join("top.gtl");
+        fs::write(&outside, "G04 top*").unwrap();
+        assert!(w.add_layer(&outside), "{:?}", w.status);
+        assert_eq!(
+            w.project.as_ref().unwrap().project.layers[0].path,
+            "layers/top.gtl"
+        );
+        let held = archive::check(&archive_file).unwrap();
+        assert_eq!(
+            held.files,
+            [("layers/top.gtl".to_string(), "copper".to_string())]
+        );
+        assert!(w.remove_layer(0), "{:?}", w.status);
+        assert!(archive::check(&archive_file).unwrap().files.is_empty());
+        let actions: Vec<Action> = w.history.iter().map(|e| e.action).collect();
+        assert_eq!(
+            actions,
+            [
+                Action::Removed,
+                Action::Added,
+                Action::Created,
+                Action::Opened
+            ]
+        );
+    }
+
+    #[test]
+    fn a_changed_folder_is_told_by_verify_blocks_the_launch_and_is_saved_on_demand() {
+        let (ws, data, jobs) = setup("archive-save");
+        build(&ws, "EH3D-DRILLPRO", "drillpro");
+        let mut w = english(&data);
+        let archive_file = jobs.join("b.eh3d");
+        assert!(w.new_project(&archive_file, "B"));
+        let outside = jobs.join("top.gtl");
+        fs::write(&outside, "one").unwrap();
+        assert!(w.add_layer(&outside));
+        let inside = jobs.join("b_files").join("layers").join("top.gtl");
+        fs::write(&inside, "two").unwrap();
+        let drill = index_of(&w, "EH3D-DRILLPRO");
+        assert!(w.begin_launch(drill).is_none());
+        assert!(matches!(w.status, Status::Unsaved { .. }), "{:?}", w.status);
+        assert!(!w.save_archive(false));
+        assert!(failure(&w).contains("changed since it was added"));
+        assert!(w.save_archive(true), "{:?}", w.status);
+        assert!(matches!(w.status, Status::Saved { files: 1, .. }));
+        w.verify();
+        assert!(matches!(w.status, Status::Verified { files: 1, .. }));
+        let job = w.begin_launch(drill).unwrap();
+        assert!(job.args[0].ends_with("b.eh3d"), "{:?}", job.args);
+    }
+
+    #[test]
+    fn a_recent_project_can_be_forgotten_and_the_list_emptied() {
+        let (_, data, jobs) = setup("forget");
+        let mut w = english(&data);
+        assert!(w.new_project(&jobs.join("a.eh3dlist"), "A"));
+        assert!(w.new_project(&jobs.join("b.eh3dlist"), "B"));
+        assert!(!w.forget_recent(7));
+        assert!(w.forget_recent(0));
+        assert_eq!(recent::load(&data.join(RECENT_FILE)), w.recent);
+        assert!(w.recent.len() == 1 && w.recent[0].ends_with("a.eh3dlist"));
+        assert!(w.clear_recent());
+        assert!(w.recent.is_empty() && recent::load(&data.join(RECENT_FILE)).is_empty());
+        assert!(
+            jobs.join("a.eh3dlist").is_file(),
+            "the project is not touched"
+        );
     }
 
     #[test]
@@ -1058,6 +1323,11 @@ mod tests {
                 layer: "l".into(),
                 files: 0,
             },
+            Status::Saved {
+                file: "f".into(),
+                files: 1,
+            },
+            Status::Unsaved { file: "f".into() },
             Status::Verified {
                 name: "n".into(),
                 files: 3,

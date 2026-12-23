@@ -81,6 +81,36 @@ pub fn add_with_limit(path: &Path, file: &str, max_bytes: u64) -> Result<Vec<Str
     })?
 }
 
+/// Takes `file` out of the list kept in `path` (as it is written there, or as its full path when it exists) and returns the list; one that is not in it is an error.
+pub fn remove(path: &Path, file: &str, max_bytes: u64) -> Result<Vec<String>, String> {
+    let full = canonical(file).unwrap_or_else(|_| file.to_string());
+    let missing = || format!("{file}: not in the list of recent projects");
+    if !path.is_file() {
+        return Err(missing());
+    }
+    crate::project::with_lock(path, || {
+        let mut list = load_checked(path, max_bytes)?;
+        let before = list.len();
+        list.retain(|e| e != file && *e != full);
+        if list.len() == before {
+            return Err(missing());
+        }
+        save(path, &list)
+            .map(|()| list)
+            .map_err(|e| format!("{}: {e}", path.display()))
+    })?
+}
+
+/// Empties the list kept in `path`. The projects themselves are not touched.
+pub fn clear(path: &Path) -> Result<(), String> {
+    if !path.is_file() {
+        return Ok(());
+    }
+    crate::project::with_lock(path, || {
+        crate::project::write_atomic(path, "").map_err(|e| format!("{}: {e}", path.display()))
+    })?
+}
+
 /// Writes the list.
 pub fn save(path: &Path, list: &[String]) -> std::io::Result<()> {
     if let Some(parent) = path.parent() {

@@ -1,0 +1,574 @@
+// =============================================================================
+// EH3D-SUITE-LAUNCHER - src/cli_text.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
+//! The help and the sentences of the command line in the eight languages (English, Spanish, German, French, Italian, Japanese, Chinese and Portuguese of Portugal). The names of the
+//! commands, of their options and of the files are the same in every language. The reasons that the library gives for a failure stay in English.
+
+use crate::lang::{fill, Lang};
+
+/// The exit code of a failure of the work: a check that did not pass, a damaged project, a file that cannot be read or written.
+pub const EXIT_FAILURE: u8 = 1;
+/// The exit code of a wrong use of the command line.
+pub const EXIT_USAGE: u8 = 2;
+
+/// One sentence of the command line.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Say {
+    Error,
+    Note,
+    Written,
+    Added,
+    Removed,
+    Packed,
+    Unpacked,
+    There,
+    Verified,
+    Partly,
+    Signal,
+    GaveUp,
+    Needs,
+    UnknownCommand,
+    UnknownOption,
+    Extra,
+    Zero,
+    Cleared,
+    Forgotten,
+}
+
+impl Say {
+    pub const ALL: [Say; 19] = [
+        Say::Error,
+        Say::Note,
+        Say::Written,
+        Say::Added,
+        Say::Removed,
+        Say::Packed,
+        Say::Unpacked,
+        Say::There,
+        Say::Verified,
+        Say::Partly,
+        Say::Signal,
+        Say::GaveUp,
+        Say::Needs,
+        Say::UnknownCommand,
+        Say::UnknownOption,
+        Say::Extra,
+        Say::Zero,
+        Say::Cleared,
+        Say::Forgotten,
+    ];
+
+    /// The words in the order of `Lang::ALL`.
+    fn words(self) -> [&'static str; 8] {
+        match self {
+            Say::Error => [
+                "error: {0}",
+                "error: {0}",
+                "Fehler: {0}",
+                "erreur : {0}",
+                "errore: {0}",
+                "エラー：{0}",
+                "错误：{0}",
+                "erro: {0}",
+            ],
+            Say::Note => [
+                "note: {0}",
+                "nota: {0}",
+                "Hinweis: {0}",
+                "note : {0}",
+                "nota: {0}",
+                "注意：{0}",
+                "提示：{0}",
+                "nota: {0}",
+            ],
+            Say::Written => [
+                "written {0}",
+                "escrito {0}",
+                "{0} geschrieben",
+                "{0} écrit",
+                "scritto {0}",
+                "{0} を書き込みました",
+                "已写入 {0}",
+                "escrito {0}",
+            ],
+            Say::Added => [
+                "added {0} ({1} files in the project)",
+                "añadido {0} ({1} ficheros en el proyecto)",
+                "{0} hinzugefügt ({1} Dateien im Projekt)",
+                "{0} ajouté ({1} fichiers dans le projet)",
+                "aggiunto {0} ({1} file nel progetto)",
+                "{0} を追加しました（プロジェクト内 {1} ファイル）",
+                "已添加 {0}（项目中共 {1} 个文件）",
+                "adicionado {0} ({1} ficheiros no projeto)",
+            ],
+            Say::Removed => [
+                "removed {0} ({1} files left)",
+                "quitado {0} (quedan {1} ficheros)",
+                "{0} entfernt ({1} Dateien übrig)",
+                "{0} retiré ({1} fichiers restants)",
+                "rimosso {0} ({1} file rimasti)",
+                "{0} を削除しました（残り {1} ファイル）",
+                "已移除 {0}（剩余 {1} 个文件）",
+                "removido {0} (restam {1} ficheiros)",
+            ],
+            Say::Packed => [
+                "{0} files packed into {1}",
+                "{0} ficheros empaquetados en {1}",
+                "{0} Dateien in {1} gepackt",
+                "{0} fichiers empaquetés dans {1}",
+                "{0} file impacchettati in {1}",
+                "{0} 個のファイルを {1} にまとめました",
+                "已将 {0} 个文件打包到 {1}",
+                "{0} ficheiros empacotados em {1}",
+            ],
+            Say::Unpacked => [
+                "{0} files written; the project list is {1}",
+                "{0} ficheros escritos; la lista del proyecto es {1}",
+                "{0} Dateien geschrieben; die Projektliste ist {1}",
+                "{0} fichiers écrits ; la liste du projet est {1}",
+                "{0} file scritti; l'elenco del progetto è {1}",
+                "{0} 個のファイルを書き出しました。プロジェクト一覧は {1} です",
+                "已写出 {0} 个文件；项目列表为 {1}",
+                "{0} ficheiros escritos; a lista do projeto é {1}",
+            ],
+            Say::There => [
+                "{0} files; the project list that is there is {1}",
+                "{0} ficheros; la lista del proyecto que ya está es {1}",
+                "{0} Dateien; die vorhandene Projektliste ist {1}",
+                "{0} fichiers ; la liste du projet déjà présente est {1}",
+                "{0} file; l'elenco del progetto già presente è {1}",
+                "{0} ファイル。既にあるプロジェクト一覧は {1} です",
+                "{0} 个文件；已有的项目列表为 {1}",
+                "{0} ficheiros; a lista do projeto que já existe é {1}",
+            ],
+            Say::Verified => [
+                "{0}: {1} files, all there and unchanged",
+                "{0}: {1} ficheros, todos presentes y sin cambios",
+                "{0}: {1} Dateien, alle vorhanden und unverändert",
+                "{0} : {1} fichiers, tous présents et inchangés",
+                "{0}: {1} file, tutti presenti e invariati",
+                "{0}：{1} ファイル、すべて存在し変更なし",
+                "{0}：{1} 个文件，全部存在且未更改",
+                "{0}: {1} ficheiros, todos presentes e inalterados",
+            ],
+            Say::Partly => [
+                "{0}: {1} files, all there; {2} without a checksum, not verified: {3}",
+                "{0}: {1} ficheros, todos presentes; {2} sin suma de comprobación, sin verificar: {3}",
+                "{0}: {1} Dateien, alle vorhanden; {2} ohne Prüfsumme, nicht geprüft: {3}",
+                "{0} : {1} fichiers, tous présents ; {2} sans somme de contrôle, non vérifiés : {3}",
+                "{0}: {1} file, tutti presenti; {2} senza checksum, non verificati: {3}",
+                "{0}：{1} ファイル、すべて存在。チェックサムなしの {2} 件は未検証：{3}",
+                "{0}：{1} 个文件，全部存在；{2} 个没有校验和，未校验：{3}",
+                "{0}: {1} ficheiros, todos presentes; {2} sem soma de verificação, não verificados: {3}",
+            ],
+            Say::Signal => [
+                "{0}: it was ended by a signal",
+                "{0}: lo terminó una señal",
+                "{0}: durch ein Signal beendet",
+                "{0} : arrêté par un signal",
+                "{0}: terminato da un segnale",
+                "{0}：シグナルによって終了されました",
+                "{0}：被信号终止",
+                "{0}: foi terminado por um sinal",
+            ],
+            Say::GaveUp => [
+                "{0}: it failed {1} times in a row (last code {2})",
+                "{0}: falló {1} veces seguidas (último código {2})",
+                "{0}: {1} Fehlschläge hintereinander (letzter Code {2})",
+                "{0} : échec {1} fois de suite (dernier code {2})",
+                "{0}: non è riuscito {1} volte di seguito (ultimo codice {2})",
+                "{0}：{1} 回連続で失敗しました（最後のコード {2}）",
+                "{0}：连续失败 {1} 次（最后的代码 {2}）",
+                "{0}: falhou {1} vezes seguidas (último código {2})",
+            ],
+            Say::Needs => [
+                "{0} needs more arguments: {1}",
+                "{0} necesita más argumentos: {1}",
+                "{0} braucht weitere Argumente: {1}",
+                "{0} a besoin d'autres arguments : {1}",
+                "{0} richiede altri argomenti: {1}",
+                "{0} には引数が足りません：{1}",
+                "{0} 缺少参数：{1}",
+                "{0} precisa de mais argumentos: {1}",
+            ],
+            Say::UnknownCommand => [
+                "{0}: unknown command (see help)",
+                "{0}: orden desconocida (vea help)",
+                "{0}: unbekannter Befehl (siehe help)",
+                "{0} : commande inconnue (voir help)",
+                "{0}: comando sconosciuto (vedi help)",
+                "{0}：不明なコマンドです（help を参照）",
+                "{0}：未知命令（参见 help）",
+                "{0}: comando desconhecido (veja help)",
+            ],
+            Say::UnknownOption => [
+                "{0}: unknown option (see help)",
+                "{0}: opción desconocida (vea help)",
+                "{0}: unbekannte Option (siehe help)",
+                "{0} : option inconnue (voir help)",
+                "{0}: opzione sconosciuta (vedi help)",
+                "{0}：不明なオプションです（help を参照）",
+                "{0}：未知选项（参见 help）",
+                "{0}: opção desconhecida (veja help)",
+            ],
+            Say::Extra => [
+                "{0}: unexpected argument (see help)",
+                "{0}: argumento inesperado (vea help)",
+                "{0}: unerwartetes Argument (siehe help)",
+                "{0} : argument inattendu (voir help)",
+                "{0}: argomento inatteso (vedi help)",
+                "{0}：余分な引数です（help を参照）",
+                "{0}：多余的参数（参见 help）",
+                "{0}: argumento inesperado (veja help)",
+            ],
+            Say::Zero => [
+                "work zero: {0}, {1}",
+                "cero de trabajo: {0}, {1}",
+                "Werkstücknullpunkt: {0}, {1}",
+                "origine de travail : {0}, {1}",
+                "zero di lavoro: {0}, {1}",
+                "ワーク原点：{0}, {1}",
+                "工件零点：{0}, {1}",
+                "zero de trabalho: {0}, {1}",
+            ],
+            Say::Cleared => [
+                "the list of recent projects is empty",
+                "la lista de proyectos recientes está vacía",
+                "die Liste der letzten Projekte ist leer",
+                "la liste des projets récents est vide",
+                "l'elenco dei progetti recenti è vuoto",
+                "最近のプロジェクト一覧を空にしました",
+                "最近项目列表已清空",
+                "a lista de projetos recentes está vazia",
+            ],
+            Say::Forgotten => [
+                "{0} is not in the list any more",
+                "{0} ya no está en la lista",
+                "{0} steht nicht mehr in der Liste",
+                "{0} n'est plus dans la liste",
+                "{0} non è più nell'elenco",
+                "{0} を一覧から削除しました",
+                "{0} 已不在列表中",
+                "{0} já não está na lista",
+            ],
+        }
+    }
+
+    /// The sentence in a language, with the values in their places.
+    pub fn say(self, lang: Lang, values: &[&str]) -> String {
+        fill(self.words()[lang as usize], values)
+    }
+}
+
+/// The commands and what each does, in the order of `Lang::ALL`.
+const COMMANDS: [(&str, [&str; 8]); 14] = [
+    (
+        "list [--workspace DIR] [--all]",
+        [
+            "the programs found (--all also lists firmware, services and apps)",
+            "los programas encontrados (--all lista también firmware, servicios y apps)",
+            "die gefundenen Programme (--all zeigt auch Firmware, Dienste und Apps)",
+            "les programmes trouvés (--all montre aussi firmwares, services et applications)",
+            "i programmi trovati (--all elenca anche firmware, servizi e app)",
+            "見つかったプログラム（--all はファームウェア、サービス、アプリも表示）",
+            "找到的程序（--all 同时列出固件、服务和应用）",
+            "os programas encontrados (--all lista também firmware, serviços e aplicações)",
+        ],
+    ),
+    (
+        "launch NAME [-- ARGS...]",
+        [
+            "start a program of the suite, again if it crashes",
+            "iniciar un programa de la suite, de nuevo si se cae",
+            "ein Programm der Suite starten, nach einem Absturz erneut",
+            "lancer un programme de la suite, à nouveau s'il plante",
+            "avviare un programma della suite, di nuovo se va in crash",
+            "スイートのプログラムを起動し、異常終了したら再起動する",
+            "启动套件中的程序，崩溃后重新启动",
+            "iniciar um programa da suite, de novo se falhar por erro",
+        ],
+    ),
+    (
+        "new-project FILE.eh3d NAME",
+        [
+            "a new project: an archive with its files (FILE.eh3dlist writes a plain list instead)",
+            "un proyecto nuevo: un archivo con sus ficheros (FILE.eh3dlist escribe solo una lista)",
+            "ein neues Projekt: ein Archiv mit seinen Dateien (FILE.eh3dlist schreibt nur eine Liste)",
+            "un nouveau projet : une archive avec ses fichiers (FILE.eh3dlist écrit une simple liste)",
+            "un progetto nuovo: un archivio con i suoi file (FILE.eh3dlist scrive solo un elenco)",
+            "新しいプロジェクト：ファイルを含むアーカイブ（FILE.eh3dlist は一覧のみを作成）",
+            "新项目：包含其文件的压缩包（FILE.eh3dlist 只写出列表）",
+            "um projeto novo: um arquivo com os seus ficheiros (FILE.eh3dlist escreve só uma lista)",
+        ],
+    ),
+    (
+        "add-layer PROJECT LAYER",
+        [
+            "add a file (an archive takes a copy of a file from another folder and is saved)",
+            "añadir un fichero (un archivo copia el fichero de otra carpeta y se guarda)",
+            "eine Datei hinzufügen (ein Archiv kopiert Dateien aus anderen Ordnern und wird gespeichert)",
+            "ajouter un fichier (une archive copie un fichier d'un autre dossier et est enregistrée)",
+            "aggiungere un file (un archivio copia un file di un'altra cartella e viene salvato)",
+            "ファイルを追加（アーカイブは別フォルダのファイルをコピーして保存）",
+            "添加文件（压缩包会复制其他文件夹中的文件并保存）",
+            "adicionar um ficheiro (um arquivo copia o ficheiro de outra pasta e é guardado)",
+        ],
+    ),
+    (
+        "remove-layer PROJECT LAYER",
+        [
+            "take a file out of the project (the file itself is not deleted)",
+            "quitar un fichero del proyecto (el fichero no se borra)",
+            "eine Datei aus dem Projekt nehmen (die Datei wird nicht gelöscht)",
+            "retirer un fichier du projet (le fichier n'est pas supprimé)",
+            "togliere un file dal progetto (il file non viene eliminato)",
+            "プロジェクトからファイルを外す（ファイル自体は削除しない）",
+            "将文件移出项目（文件本身不会删除）",
+            "retirar um ficheiro do projeto (o ficheiro não é apagado)",
+        ],
+    ),
+    (
+        "verify PROJECT",
+        [
+            "check that the files are there and unchanged (and saved, for an archive)",
+            "comprobar que los ficheros están y no han cambiado (y guardados, en un archivo)",
+            "prüfen, ob die Dateien vorhanden und unverändert (beim Archiv auch gespeichert) sind",
+            "vérifier que les fichiers sont là et inchangés (et enregistrés, pour une archive)",
+            "controllare che i file ci siano e siano invariati (e salvati, per un archivio)",
+            "ファイルが存在し変更がないことを確認（アーカイブは保存済みかも確認）",
+            "检查文件是否存在且未更改（压缩包还检查是否已保存）",
+            "verificar que os ficheiros existem e não mudaram (e estão guardados, num arquivo)",
+        ],
+    ),
+    (
+        "info PROJECT",
+        [
+            "show the name, the files and the work zero of a project",
+            "mostrar el nombre, los ficheros y el cero de trabajo de un proyecto",
+            "Name, Dateien und Werkstücknullpunkt eines Projekts anzeigen",
+            "afficher le nom, les fichiers et l'origine de travail d'un projet",
+            "mostrare nome, file e zero di lavoro di un progetto",
+            "プロジェクトの名前、ファイル、ワーク原点を表示",
+            "显示项目的名称、文件和工件零点",
+            "mostrar o nome, os ficheiros e o zero de trabalho de um projeto",
+        ],
+    ),
+    (
+        "open FILE.eh3d",
+        [
+            "work on an archive: its files are unpacked beside it into NAME_files the first time",
+            "trabajar con un archivo: sus ficheros se desempaquetan al lado, en NAME_files, la primera vez",
+            "an einem Archiv arbeiten: beim ersten Mal werden die Dateien daneben nach NAME_files entpackt",
+            "travailler sur une archive : ses fichiers sont dépaquetés à côté, dans NAME_files, la première fois",
+            "lavorare su un archivio: la prima volta i file vengono spacchettati accanto, in NAME_files",
+            "アーカイブで作業する：初回に隣の NAME_files へ展開する",
+            "处理压缩包：首次将其文件解包到旁边的 NAME_files",
+            "trabalhar num arquivo: os ficheiros são desempacotados ao lado, em NAME_files, da primeira vez",
+        ],
+    ),
+    (
+        "save FILE.eh3d [--accept-changes] [--replace-job]",
+        [
+            "write NAME_files back into the archive (--accept-changes records changed files; --replace-job writes over a job changed since)",
+            "guardar NAME_files en el archivo (--accept-changes registra los ficheros cambiados; --replace-job pisa un trabajo cambiado desde entonces)",
+            "NAME_files ins Archiv zurückschreiben (--accept-changes erfasst geänderte Dateien; --replace-job überschreibt einen inzwischen geänderten Auftrag)",
+            "réécrire NAME_files dans l'archive (--accept-changes note les fichiers modifiés ; --replace-job écrase un travail modifié depuis)",
+            "riscrivere NAME_files nell'archivio (--accept-changes registra i file modificati; --replace-job sovrascrive un lavoro cambiato nel frattempo)",
+            "NAME_files をアーカイブへ書き戻す（--accept-changes は変更ファイルを記録、--replace-job は後から変更されたジョブを上書き）",
+            "将 NAME_files 写回压缩包（--accept-changes 记录已更改文件；--replace-job 覆盖之后被更改的作业）",
+            "escrever NAME_files de volta no arquivo (--accept-changes regista ficheiros alterados; --replace-job substitui um trabalho alterado entretanto)",
+        ],
+    ),
+    (
+        "pack LIST.eh3dlist ARCHIVE.eh3d",
+        [
+            "put a project list and its files into a new archive",
+            "meter una lista de proyecto y sus ficheros en un archivo nuevo",
+            "eine Projektliste mit ihren Dateien in ein neues Archiv packen",
+            "mettre une liste de projet et ses fichiers dans une nouvelle archive",
+            "mettere un elenco di progetto e i suoi file in un nuovo archivio",
+            "プロジェクト一覧とそのファイルを新しいアーカイブにまとめる",
+            "将项目列表及其文件打包到新的压缩包",
+            "colocar uma lista de projeto e os seus ficheiros num arquivo novo",
+        ],
+    ),
+    (
+        "unpack ARCHIVE.eh3d DIR",
+        [
+            "write the files of an archive into DIR with a list project.eh3dlist (nothing is overwritten)",
+            "escribir los ficheros de un archivo en DIR con una lista project.eh3dlist (no se sobrescribe nada)",
+            "die Dateien eines Archivs mit der Liste project.eh3dlist nach DIR schreiben (nichts wird überschrieben)",
+            "écrire les fichiers d'une archive dans DIR avec une liste project.eh3dlist (rien n'est écrasé)",
+            "scrivere i file di un archivio in DIR con un elenco project.eh3dlist (nulla viene sovrascritto)",
+            "アーカイブのファイルを一覧 project.eh3dlist と共に DIR へ書き出す（上書きしない）",
+            "将压缩包的文件和列表 project.eh3dlist 写入 DIR（不覆盖任何内容）",
+            "escrever os ficheiros de um arquivo em DIR com uma lista project.eh3dlist (nada é substituído)",
+        ],
+    ),
+    (
+        "recent [add FILE | remove FILE | clear]",
+        [
+            "show or change the list of recent projects",
+            "mostrar o cambiar la lista de proyectos recientes",
+            "die Liste der letzten Projekte anzeigen oder ändern",
+            "afficher ou modifier la liste des projets récents",
+            "mostrare o modificare l'elenco dei progetti recenti",
+            "最近のプロジェクト一覧を表示・変更",
+            "显示或修改最近项目列表",
+            "mostrar ou alterar a lista de projetos recentes",
+        ],
+    ),
+    (
+        "history [PROJECT]",
+        [
+            "what was done with the projects, the newest first",
+            "lo que se ha hecho con los proyectos, lo más nuevo primero",
+            "was mit den Projekten geschah, das Neueste zuerst",
+            "ce qui a été fait avec les projets, le plus récent d'abord",
+            "cosa è stato fatto con i progetti, dal più recente",
+            "プロジェクトに対して行った操作（新しい順）",
+            "对项目执行过的操作（最新在前）",
+            "o que foi feito com os projetos, o mais recente primeiro",
+        ],
+    ),
+    (
+        "help",
+        [
+            "this text (also --help or -h after a command)",
+            "este texto (también --help o -h detrás de una orden)",
+            "dieser Text (auch --help oder -h nach einem Befehl)",
+            "ce texte (aussi --help ou -h après une commande)",
+            "questo testo (anche --help o -h dopo un comando)",
+            "この説明（コマンドの後の --help または -h でも表示）",
+            "本说明（在命令后加 --help 或 -h 也可以）",
+            "este texto (também --help ou -h depois de um comando)",
+        ],
+    ),
+];
+
+const TITLE: [&str; 8] = [
+    "eh3d-launcher: the hub of the EH3D Fabrication Suite",
+    "eh3d-launcher: el centro de la EH3D Fabrication Suite",
+    "eh3d-launcher: die Zentrale der EH3D Fabrication Suite",
+    "eh3d-launcher : le centre de la EH3D Fabrication Suite",
+    "eh3d-launcher: il centro della EH3D Fabrication Suite",
+    "eh3d-launcher：EH3D Fabrication Suite のハブ",
+    "eh3d-launcher：EH3D Fabrication Suite 的中枢",
+    "eh3d-launcher: o centro da EH3D Fabrication Suite",
+];
+
+const NOTES: [[&str; 3]; 8] = [
+    [
+        "PROJECT is an archive (.eh3d) or a project list (.eh3dlist).",
+        "list takes --workspace, or the variable EH3D_WORKSPACE, or '..'; launch takes the line 'workspace = FULL_PATH' of launcher.cfg only.",
+        "launcher.cfg, the recent projects and the history are in the folder of EH3D_LAUNCHER_DIR (default: the application data folder).",
+    ],
+    [
+        "PROJECT es un archivo (.eh3d) o una lista de proyecto (.eh3dlist).",
+        "list usa --workspace, o la variable EH3D_WORKSPACE, o '..'; launch usa solo la línea 'workspace = RUTA_COMPLETA' de launcher.cfg.",
+        "launcher.cfg, los proyectos recientes y el historial están en la carpeta de EH3D_LAUNCHER_DIR (por defecto: la de datos de aplicación).",
+    ],
+    [
+        "PROJECT ist ein Archiv (.eh3d) oder eine Projektliste (.eh3dlist).",
+        "list nutzt --workspace, die Variable EH3D_WORKSPACE oder '..'; launch nutzt nur die Zeile 'workspace = VOLLSTÄNDIGER_PFAD' aus launcher.cfg.",
+        "launcher.cfg, letzte Projekte und Verlauf liegen im Ordner aus EH3D_LAUNCHER_DIR (Standard: Ordner der Anwendungsdaten).",
+    ],
+    [
+        "PROJECT est une archive (.eh3d) ou une liste de projet (.eh3dlist).",
+        "list prend --workspace, ou la variable EH3D_WORKSPACE, ou '..' ; launch ne prend que la ligne 'workspace = CHEMIN_COMPLET' de launcher.cfg.",
+        "launcher.cfg, les projets récents et l'historique sont dans le dossier de EH3D_LAUNCHER_DIR (par défaut : les données d'application).",
+    ],
+    [
+        "PROJECT è un archivio (.eh3d) o un elenco di progetto (.eh3dlist).",
+        "list usa --workspace, o la variabile EH3D_WORKSPACE, o '..'; launch usa solo la riga 'workspace = PERCORSO_COMPLETO' di launcher.cfg.",
+        "launcher.cfg, i progetti recenti e la cronologia sono nella cartella di EH3D_LAUNCHER_DIR (predefinita: i dati delle applicazioni).",
+    ],
+    [
+        "PROJECT はアーカイブ（.eh3d）またはプロジェクト一覧（.eh3dlist）です。",
+        "list は --workspace、変数 EH3D_WORKSPACE、または '..' を使います。launch は launcher.cfg の 'workspace = フルパス' の行だけを使います。",
+        "launcher.cfg、最近のプロジェクト、履歴は EH3D_LAUNCHER_DIR のフォルダにあります（既定：アプリケーションデータのフォルダ）。",
+    ],
+    [
+        "PROJECT 是压缩包（.eh3d）或项目列表（.eh3dlist）。",
+        "list 使用 --workspace、变量 EH3D_WORKSPACE 或 '..'；launch 只使用 launcher.cfg 中的 'workspace = 完整路径' 一行。",
+        "launcher.cfg、最近项目和历史记录位于 EH3D_LAUNCHER_DIR 指定的文件夹（默认：应用数据文件夹）。",
+    ],
+    [
+        "PROJECT é um arquivo (.eh3d) ou uma lista de projeto (.eh3dlist).",
+        "list usa --workspace, ou a variável EH3D_WORKSPACE, ou '..'; launch usa só a linha 'workspace = CAMINHO_COMPLETO' de launcher.cfg.",
+        "launcher.cfg, os projetos recentes e o histórico estão na pasta de EH3D_LAUNCHER_DIR (por omissão: a dos dados de aplicações).",
+    ],
+];
+
+const EXIT_CODES: [&str; 8] = [
+    "Exit codes: 0 done; 1 the work failed (a check not passed, a damaged project, a file that cannot be read or written); 2 wrong use of the command line.",
+    "Códigos de salida: 0 hecho; 1 el trabajo falló (una comprobación no superada, un proyecto dañado, un fichero que no se puede leer o escribir); 2 uso incorrecto de la línea de órdenes.",
+    "Exit-Codes: 0 erledigt; 1 die Arbeit schlug fehl (Prüfung nicht bestanden, beschädigtes Projekt, Datei nicht lesbar oder schreibbar); 2 falsche Benutzung der Befehlszeile.",
+    "Codes de sortie : 0 terminé ; 1 le travail a échoué (contrôle non réussi, projet endommagé, fichier illisible ou impossible à écrire) ; 2 mauvaise utilisation de la ligne de commande.",
+    "Codici di uscita: 0 fatto; 1 il lavoro è fallito (controllo non superato, progetto danneggiato, file non leggibile o non scrivibile); 2 uso errato della riga di comando.",
+    "終了コード：0 完了、1 処理の失敗（検査の不合格、壊れたプロジェクト、読み書きできないファイル）、2 コマンドラインの誤った使い方。",
+    "退出码：0 完成；1 工作失败（检查未通过、项目损坏、文件无法读写）；2 命令行用法错误。",
+    "Códigos de saída: 0 feito; 1 o trabalho falhou (verificação não aprovada, projeto danificado, ficheiro que não se pode ler ou escrever); 2 utilização incorreta da linha de comandos.",
+];
+
+/// The syntax of a command, as the help writes it.
+pub fn syntax(command: &str) -> &'static str {
+    COMMANDS
+        .iter()
+        .map(|(s, _)| *s)
+        .find(|s| s.split(' ').next() == Some(command))
+        .unwrap_or("help")
+}
+
+/// The whole help in a language.
+pub fn help(lang: Lang) -> String {
+    let k = lang as usize;
+    let mut out = format!("{}\n\n", TITLE[k]);
+    for (syntax, what) in &COMMANDS {
+        out.push_str(&format!("  eh3d-launcher {syntax}\n      {}\n", what[k]));
+    }
+    out.push('\n');
+    for note in NOTES[k] {
+        out.push_str(note);
+        out.push('\n');
+    }
+    out.push_str(EXIT_CODES[k]);
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_sentence_has_the_same_places_in_the_eight_languages() {
+        for s in Say::ALL {
+            let places = |l: Lang| {
+                (0..5)
+                    .filter(|k| s.words()[l as usize].contains(&format!("{{{k}}}")))
+                    .count()
+            };
+            for l in Lang::ALL {
+                assert!(!s.words()[l as usize].trim().is_empty());
+                assert_eq!(places(l), places(Lang::En), "{s:?} in {}", l.code());
+            }
+        }
+    }
+
+    #[test]
+    fn the_help_names_every_command_and_exit_code_in_each_language() {
+        for l in Lang::ALL {
+            let text = help(l);
+            for (syntax, what) in &COMMANDS {
+                assert!(text.contains(syntax), "{syntax} in {}", l.code());
+                assert!(!what[l as usize].is_empty());
+            }
+            for code in ["0", "1", "2"] {
+                assert!(EXIT_CODES[l as usize].contains(code));
+            }
+        }
+        assert_eq!(syntax("pack"), "pack LIST.eh3dlist ARCHIVE.eh3d");
+    }
+}

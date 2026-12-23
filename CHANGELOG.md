@@ -4,6 +4,20 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **The project of the launcher is an archive with its files (`SLCH-026`):** `new-project FILE.eh3d NAME` writes a new `.eh3d` project with an empty job and its working folder `NAME_files`; `add-layer` and the new `remove-layer` work on the archive and save it at once, and a file from another folder is copied into the working folder first (never over another one). In the window a name with no extension is now an archive, and the archive (not the list inside its folder) is what is remembered.
+- **`save FILE.eh3d` writes the working folder back into the archive:** only the branch `manufacturing/` is written, what it says of each file (kind, name and any other field) is kept and every other branch stays. A file that changed in the folder is refused unless `--accept-changes` records it, a missing file is always refused, and a job that another program changed since the folder was written is not written over unless `--replace-job` asks for it. `verify` and `info` say whether the folder and the archive hold the same job, and the window has the buttons to save and does not start a program with the project while there is something unsaved.
+- **A project made by another program, with no job yet, opens as an empty project.**
+- **Recent projects and history:** `recent remove FILE` and `recent clear` (and the menu of each entry in the window) take projects out of the list without touching them, an entry whose file is gone is marked as missing, and `history [PROJECT]` (and a section of the window) shows what was done with the projects, newest first, kept in `history.txt` in the folder of the launcher (at most 500 lines).
+- **The command line speaks the eight languages:** its help, its results and its refusals come in the language of `launcher.cfg` or of the system; the reasons that come from the library stay in English. `info PROJECT` shows the name, the files and the work zero.
+
+### Fixed
+
+- **A damaged project ends with 1, not 2:** the exit code was guessed from the words of the reason, so a project list with a path that leaves the project ("must be a relative path") was reported as a wrong use of the command line. The code now comes from the kind of failure: 1 for the work (also a damaged list or archive, told as such), 2 only for the command line.
+- **`--help` and `-h` after a command show the help** (they were taken as a file name), the help lists every command with its arguments and the exit codes, and an option or an argument that a command does not have is refused with 2 instead of being ignored.
+- Packing the list of the working folder of an archive no longer nests its files under `layers/layers/`.
+
 ## [0.1.3] - Current shared library and checksum list
 
 - This release is built against EH3D-COMMON v0.5.0.
