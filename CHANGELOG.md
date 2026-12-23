@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.1.4] - A project as one file with its layers and history
+
 ### Added
 
 - **The project of the launcher is an archive with its files (`SLCH-026`):** `new-project FILE.eh3d NAME` writes a new `.eh3d` project with an empty job and its working folder `NAME_files`; `add-layer` and the new `remove-layer` work on the archive and save it at once, and a file from another folder is copied into the working folder first (never over another one). In the window a name with no extension is now an archive, and the archive (not the list inside its folder) is what is remembered.
