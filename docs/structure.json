@@ -54,6 +54,19 @@
           }
         },
         {
+          "name": "cli_text.rs",
+          "desc": {
+            "en": "the help and the sentences of the command line in the eight languages",
+            "es": "la ayuda y las frases de la línea de comandos en los ocho idiomas",
+            "de": "Hilfe und Sätze der Befehlszeile in den acht Sprachen",
+            "fr": "l'aide et les phrases de la ligne de commande dans les huit langues",
+            "it": "la guida e le frasi della riga di comando nelle otto lingue",
+            "ja": "コマンドラインのヘルプと文言（8言語）",
+            "zh": "命令行的帮助和语句（八种语言）",
+            "pt": "a ajuda e as frases da linha de comandos nos oito idiomas"
+          }
+        },
+        {
           "name": "gui.rs",
           "desc": {
             "en": "the window (egui, with the gui feature): draws the state and passes on what the person does",
@@ -77,6 +90,19 @@
             "ja": "独立したウィンドウ用プログラム（Windows ではコンソールなし）",
             "zh": "作为独立程序的窗口，在 Windows 上没有控制台",
             "pt": "a janela como programa à parte, sem consola no Windows"
+          }
+        },
+        {
+          "name": "history.rs",
+          "desc": {
+            "en": "what was done with the projects, newest first",
+            "es": "lo que se ha hecho con los proyectos, lo más nuevo primero",
+            "de": "was mit den Projekten geschah, das Neueste zuerst",
+            "fr": "ce qui a été fait avec les projets, le plus récent d'abord",
+            "it": "cosa è stato fatto con i progetti, dal più recente",
+            "ja": "プロジェクトの操作履歴（新しい順）",
+            "zh": "项目操作历史（最新在前）",
+            "pt": "o que foi feito com os projetos, o mais recente primeiro"
           }
         },
         {
@@ -240,6 +266,19 @@
             "ja": "ライブラリとコマンドラインのテスト",
             "zh": "库和命令行的测试",
             "pt": "testes da biblioteca e da linha de comandos"
+          }
+        },
+        {
+          "name": "project_archive.rs",
+          "desc": {
+            "en": "tests of the archive project, the history and the command line",
+            "es": "pruebas del proyecto como archivo, el historial y la línea de comandos",
+            "de": "Tests von Archivprojekt, Verlauf und Befehlszeile",
+            "fr": "tests du projet en archive, de l'historique et de la ligne de commande",
+            "it": "test del progetto in archivio, della cronologia e della riga di comando",
+            "ja": "アーカイブのプロジェクト、履歴、コマンドラインのテスト",
+            "zh": "压缩包项目、历史记录和命令行的测试",
+            "pt": "testes do projeto em arquivo, do histórico e da linha de comandos"
           }
         },
         {

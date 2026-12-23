@@ -55,7 +55,7 @@ GPL-3.0-or-later - see LICENSE
 | 命令行 | 🟡 | `eh3d-launcher` 运行与库相同的函数并打印结果；每个错误都以消息和非零退出码返回。 |
 | 测试 | 🟡 | 242 个测试通过（`cargo test`），包含正常情况、边界情况和损坏的输入，以及一个会崩溃、被重新启动、每次等待更久并最终被放弃的模拟程序。 |
 | 安全 | 🟡 | 纯安全 Rust（`forbid(unsafe_code)`）：处理收到的文件时不会 panic，错误的值会返回带原因的错误；没有独立审查。 |
-| 窗口 | 🟠 | 已编写（egui，`--features gui`，程序 `eh3d-launcher-gui`）：最近的项目、打开或新建项目、用与命令行相同的检查添加和移除其文件，以及套件的程序（每个都有启动按钮）；其逻辑已测试，但尚未在屏幕上看过。 |
+| 窗口 | 🟠 | 已编写（egui，`--features gui`，程序 `eh3d-launcher-gui`）：最近的项目、打开或新建项目、用与命令行相同的检查添加和移除其文件，以及套件的程序（每个都有启动按钮）；其逻辑已测试，但尚未在屏幕上看过。它还能保存压缩包项目、显示历史记录，并从最近列表中移除条目。 |
 | 真实硬件 | 🔴 | 未试过：这里的任何内容都没有在机器上运行过。 |
 | 文档 | 🟡 | 八种语言的 README、更新日志，以及由 `docs/` 绘制的两张图。 |
 
@@ -64,6 +64,7 @@ GPL-3.0-or-later - see LICENSE
 * **注册表**（`src/registry.rs`）：套件的每个仓库在 `eh3d.project.json` 中说明自己是什么；启动器读取它们，带原因跳过损坏的，并告知哪些程序已构建。
 * **启动器**（`src/launch.rs`）：启动套件的程序，如果以错误结束，则最多重新启动两次，等待时间每次加倍；正常结束的程序不再处理。
 * **项目文件**（`src/project.rs`，`.eh3dlist`）：名称、作业文件（含类型和 SHA-256）和工作零点；读取时拒绝离开项目的路径，并迁移第一版格式。不是两个数值的工件原点会被拒绝，文件保持原样。**最近项目**（`src/recent.rs`）保存最近十个。
+* **压缩包项目**（`src/archive.rs`，`.eh3d`）：包含其文件的项目。`new-project` 创建它，`add-layer` 和 `remove-layer` 立即保存（其他文件夹的文件会先复制到工作文件夹 `NAME_files`），`save` 只把该文件夹写回 `manufacturing/` 分支，保留压缩包对每个文件的记录和其他所有分支。更改过的文件需要 `--accept-changes`；之后被其他程序更改的作业，没有 `--replace-job` 不会被覆盖；`verify` 和 `info` 会说明文件夹与压缩包是否一致。操作历史（`src/history.rs`）与最近项目保存在一起。
 * **查找与重启：** 程序的可执行文件按其 `Cargo.toml` 中的 `[[bin]]` 名称查找（`eh3d-camdebug`、`eh3d-pnp` 等）；操作员有意结束的程序（信号）或拒绝了参数的程序（退出码 1 或 2）不会重启，只有崩溃才会。
 * **窗口**（`src/window.rs`、`src/gui.rs`；`--features gui`，程序 `eh3d-launcher-gui`）：最近的项目、打开或新建项目、用与 `add-layer` 相同的检查添加和移除其文件，以及套件的程序（用按钮带着项目启动每一个）。状态、操作、设置和文字都是有测试的普通代码；绘制层很薄。已编写，尚未在屏幕上看过。
 
@@ -101,18 +102,23 @@ EH3D-SUITE-LAUNCHER 是 EH3D Fabrication Suite 的一个程序。它以库、命
 
 ## 🔌 接口
 
-库为 `eh3d_suite_launcher`（`use eh3d_suite_launcher::...`），命令行为 `eh3d-launcher`。命令如下；每个命令把结果打印到标准输出，把错误以非零退出码报告到标准错误：工作失败（例如文件无法读取）为 1，命令行用法错误（未知的命令或选项，或命令所需内容缺失）为 2。没有网络访问。
+库为 `eh3d_suite_launcher`（`use eh3d_suite_launcher::...`），命令行为 `eh3d-launcher`。命令如下；每个命令把结果打印到标准输出，把错误以非零退出码报告到标准错误：工作失败（例如文件无法读取）为 1，命令行用法错误（未知的命令或选项，或命令所需内容缺失）为 2。没有网络访问。项目损坏属于工作失败（1）。帮助、结果和拒绝信息提供八种语言（`launcher.cfg` 的 `language`，否则用系统语言）。
 
 ```text
 eh3d-launcher list [--workspace DIR] [--all]     the programs found (--all also lists firmware, services and apps)
-eh3d-launcher launch NAME [-- ARGS...]           start a program of the suite, again up to 2 times if it fails
-eh3d-launcher new-project FILE.eh3dlist NAME     write an empty project list
-eh3d-launcher add-layer FILE.eh3dlist LAYER      add a file under the folder of the project (kind and SHA-256 are recorded)
-eh3d-launcher verify FILE.eh3dlist               check that the files of the project are there and unchanged
-eh3d-launcher pack FILE.eh3dlist OUT.eh3d        put the project and its files into one .eh3d archive (a new file; the files are checked first)
-eh3d-launcher unpack FILE.eh3d DIR               write the files of an archive into DIR with a project list project.eh3dlist (nothing is overwritten)
-eh3d-launcher open FILE.eh3d                     work on an archive: its files are unpacked beside it into NAME_files the first time, and the project list there is remembered
-eh3d-launcher recent [add FILE]                  show the recent projects, or put one at the head
+eh3d-launcher launch NAME [-- ARGS...]           start a program of the suite, again up to 2 times if it crashes
+eh3d-launcher new-project FILE.eh3d NAME         a new project: an archive with its files (FILE.eh3dlist writes a plain list)
+eh3d-launcher add-layer PROJECT LAYER            add a file (an archive copies a file of another folder and is saved)
+eh3d-launcher remove-layer PROJECT LAYER         take a file out of the project (the file itself is not deleted)
+eh3d-launcher verify PROJECT                     check that the files are there and unchanged (and saved, for an archive)
+eh3d-launcher info PROJECT                       the name, the files and the work zero
+eh3d-launcher open FILE.eh3d                     work on an archive: its files are unpacked beside it into NAME_files the first time
+eh3d-launcher save FILE.eh3d [--accept-changes] [--replace-job]   write NAME_files back into the archive
+eh3d-launcher pack LIST.eh3dlist ARCHIVE.eh3d    put a project list and its files into a new archive
+eh3d-launcher unpack ARCHIVE.eh3d DIR            write the files of an archive into DIR with project.eh3dlist (nothing is overwritten)
+eh3d-launcher recent [add FILE | remove FILE | clear]   show or change the recent projects
+eh3d-launcher history [PROJECT]                  what was done with the projects, the newest first
+eh3d-launcher help                               the help, also --help or -h after a command
 eh3d-launcher-gui [--shot FILE.png ...]          the window (a build with --features gui)
 ```
 
@@ -162,8 +168,10 @@ EH3D-SUITE-LAUNCHER/
 ├── src/
 │   ├── archive.rs                               把项目及其文件打包成 .eh3d 压缩包并解包
 │   ├── browse.rs                                打开文件窗口的文件列表
+│   ├── cli_text.rs                              命令行的帮助和语句（八种语言）
 │   ├── gui.rs                                   窗口（egui，gui 特性）：绘制状态并传递用户的操作
 │   ├── gui_main.rs                              作为独立程序的窗口，在 Windows 上没有控制台
+│   ├── history.rs                               项目操作历史（最新在前）
 │   ├── lang.rs                                  窗口的文字（八种语言）
 │   ├── launch.rs                                启动程序，失败时重新启动
 │   ├── limit.rs                                 带大小上限的读取，每种拒绝都有代码
@@ -177,6 +185,7 @@ EH3D-SUITE-LAUNCHER/
 │   └── window.rs                                无需屏幕的窗口状态：程序、项目、文件和启动
 ├── tests/
 │   ├── launcher.rs                              库和命令行的测试
+│   ├── project_archive.rs                       压缩包项目、历史记录和命令行的测试
 │   ├── read_limit.rs                            所读文件大小上限的测试
 │   ├── shot_sample.rs                           截图窗口中示例的测试
 │   └── reqs.rs                                  需求登记表的测试
@@ -211,7 +220,7 @@ EH3D-SUITE-LAUNCHER/
 
 * 窗口已编写且其逻辑已测试，但尚未在屏幕上看过。
 * 没有在机器上试过，也没有用大量真实文件验证过，也没有独立审查。
-* 还不能发现网络上的机器，不负责保持套件为最新（由 EH3D-UPDATER 负责），`.eh3dlist` 是指向文件的 JSON 文件；`pack` 把它连同文件放进一个 `.eh3d` 压缩包，`unpack` 再把它们写出来（`src/archive.rs`），只用虚构的文件试过。`open` 会把 `.eh3d` 归档解包到它旁边，并使用其项目列表工作。
+* 尚不能在网络上发现机器，也不负责让套件保持最新（由 EH3D-UPDATER 负责）。项目是 `.eh3d` 压缩包，在旁边的文件夹中处理；套件中其他程序尚未试用过由启动器写出的压缩包，且只用虚构文件试过。`.eh3dlist` 只是指向文件的 JSON 文件。
 
 **下一步**
 

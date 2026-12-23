@@ -55,7 +55,7 @@ Jede Zeile ist ein Teil dieses Repositorys, und die Ampel sagt, wie weit er heut
 | Kommandozeile | 🟡 | `eh3d-launcher` führt dieselben Funktionen wie die Bibliothek aus und gibt das Ergebnis aus; jeder Fehler kommt als Meldung mit einem Exit-Code ungleich null zurück. |
 | Tests | 🟡 | 242 Tests bestehen (`cargo test`), mit Normalfällen, Grenzfällen und beschädigten Eingaben sowie einem simulierten Programm, das abstürzt, neu gestartet wird, jedes Mal länger wartet und aufgegeben wird. |
 | Sicherheit | 🟡 | Reines sicheres Rust (`forbid(unsafe_code)`): nichts gerät bei den übergebenen Dateien in Panik und ein schlechter Wert ist ein Fehler mit Begründung; keine unabhängige Prüfung. |
-| Fenster | 🟠 | Geschrieben (egui, `--features gui`, Programm `eh3d-launcher-gui`): die letzten Projekte, Projekt öffnen oder anlegen, seine Dateien mit den Prüfungen der Kommandozeile hinzufügen und entfernen, und die Programme der Suite mit einer Schaltfläche zum Starten jedes Programms; seine Logik ist getestet, aber es wurde noch nicht auf einem Bildschirm angesehen. |
+| Fenster | 🟠 | Geschrieben (egui, `--features gui`, Programm `eh3d-launcher-gui`): die letzten Projekte, Projekt öffnen oder anlegen, seine Dateien mit den Prüfungen der Kommandozeile hinzufügen und entfernen, und die Programme der Suite mit einer Schaltfläche zum Starten jedes Programms; seine Logik ist getestet, aber es wurde noch nicht auf einem Bildschirm angesehen. Außerdem speichert es ein Archivprojekt, zeigt seinen Verlauf und entfernt Einträge aus der Liste der letzten Projekte. |
 | Echte Hardware | 🔴 | Nicht erprobt: nichts davon wurde an einer Maschine ausgeführt. |
 | Dokumentation | 🟡 | README in acht Sprachen, das Changelog und die zwei aus `docs/` gezeichneten Bilder. |
 
@@ -64,6 +64,7 @@ Jede Zeile ist ein Teil dieses Repositorys, und die Ampel sagt, wie weit er heut
 * **Das Register** (`src/registry.rs`): Jedes Repository der Suite sagt in seiner `eh3d.project.json`, was es ist; der Launcher liest sie, überspringt beschädigte mit Begründung und meldet, welche Programme gebaut sind.
 * **Der Starter** (`src/launch.rs`): startet ein Programm der Suite und startet es bei einem Fehler bis zu zweimal neu, mit sich verdoppelnder Wartezeit; ein Programm, das gut endet, wird in Ruhe gelassen.
 * **Die Projektdatei** (`src/project.rs`, `.eh3dlist`): Name, die Dateien des Auftrags mit Art und SHA-256 und der Arbeitsnullpunkt; beim Lesen werden Pfade, die das Projekt verlassen, abgelehnt und das erste Format migriert. Ein Werkstücknullpunkt, der nicht aus zwei Zahlen besteht, wird abgelehnt und die Datei bleibt, wie sie ist. **Zuletzt verwendet** (`src/recent.rs`) merkt sich die letzten zehn.
+* **Das Projekt als Archiv** (`src/archive.rs`, `.eh3d`): das Projekt mit seinen Dateien. `new-project` schreibt es, `add-layer` und `remove-layer` speichern sofort (eine Datei aus einem anderen Ordner wird zuerst in den Arbeitsordner `NAME_files` kopiert), und `save` schreibt diesen Ordner nur in den Zweig `manufacturing/` zurück; was das Archiv über jede Datei sagt, und alle anderen Zweige, bleiben erhalten. Eine geänderte Datei braucht `--accept-changes`, ein inzwischen von einem anderen Programm geänderter Auftrag wird ohne `--replace-job` nicht überschrieben, und `verify` und `info` sagen, ob Ordner und Archiv denselben Auftrag enthalten. Der Verlauf (`src/history.rs`) liegt neben den letzten Projekten.
 * **Finden und Neustart:** Die Programmdatei wird über den `[[bin]]`-Namen der `Cargo.toml` gefunden (`eh3d-camdebug`, `eh3d-pnp` ...); ein Programm, das der Bediener absichtlich beendet hat (Signal) oder das seine Argumente abgelehnt hat (Exit-Code 1 oder 2), wird nicht neu gestartet: nur ein Absturz.
 * **Das Fenster** (`src/window.rs`, `src/gui.rs`; `--features gui`, Programm `eh3d-launcher-gui`): die letzten Projekte, Projekt öffnen oder anlegen, seine Dateien mit denselben Prüfungen wie `add-layer` hinzufügen und entfernen, und die Programme der Suite mit einer Schaltfläche, die jedes mit dem Projekt startet. Zustand, Aktionen, Einstellungen und Wörter sind einfacher Code mit Tests; das Zeichnen ist dünn. Geschrieben, noch nicht auf einem Bildschirm gesehen.
 
@@ -101,18 +102,23 @@ Wie die Teile dieses Repositorys zusammenpassen: wer es nutzt, was es enthält u
 
 ## 🔌 Schnittstellen
 
-Die Bibliothek ist `eh3d_suite_launcher` (`use eh3d_suite_launcher::...`); die Kommandozeile ist `eh3d-launcher`. Die Befehle sind diese; jeder gibt sein Ergebnis auf der Standardausgabe aus und meldet einen Fehler auf der Fehlerausgabe mit einem Exit-Code ungleich null: 1 bei einem Scheitern der Arbeit (zum Beispiel eine Datei, die nicht gelesen werden kann) und 2, wenn die Befehlszeile falsch benutzt wurde (ein unbekannter Befehl oder eine unbekannte Option oder etwas, das ein Befehl braucht und fehlt). Es gibt keinen Netzwerkzugriff.
+Die Bibliothek ist `eh3d_suite_launcher` (`use eh3d_suite_launcher::...`); die Kommandozeile ist `eh3d-launcher`. Die Befehle sind diese; jeder gibt sein Ergebnis auf der Standardausgabe aus und meldet einen Fehler auf der Fehlerausgabe mit einem Exit-Code ungleich null: 1 bei einem Scheitern der Arbeit (zum Beispiel eine Datei, die nicht gelesen werden kann) und 2, wenn die Befehlszeile falsch benutzt wurde (ein unbekannter Befehl oder eine unbekannte Option oder etwas, das ein Befehl braucht und fehlt). Es gibt keinen Netzwerkzugriff. Ein beschädigtes Projekt ist ein Fehlschlag der Arbeit (1). Hilfe, Ergebnisse und Ablehnungen erscheinen in den acht Sprachen (`language` in `launcher.cfg`, sonst die des Systems).
 
 ```text
 eh3d-launcher list [--workspace DIR] [--all]     the programs found (--all also lists firmware, services and apps)
-eh3d-launcher launch NAME [-- ARGS...]           start a program of the suite, again up to 2 times if it fails
-eh3d-launcher new-project FILE.eh3dlist NAME     write an empty project list
-eh3d-launcher add-layer FILE.eh3dlist LAYER      add a file under the folder of the project (kind and SHA-256 are recorded)
-eh3d-launcher verify FILE.eh3dlist               check that the files of the project are there and unchanged
-eh3d-launcher pack FILE.eh3dlist OUT.eh3d        put the project and its files into one .eh3d archive (a new file; the files are checked first)
-eh3d-launcher unpack FILE.eh3d DIR               write the files of an archive into DIR with a project list project.eh3dlist (nothing is overwritten)
-eh3d-launcher open FILE.eh3d                     work on an archive: its files are unpacked beside it into NAME_files the first time, and the project list there is remembered
-eh3d-launcher recent [add FILE]                  show the recent projects, or put one at the head
+eh3d-launcher launch NAME [-- ARGS...]           start a program of the suite, again up to 2 times if it crashes
+eh3d-launcher new-project FILE.eh3d NAME         a new project: an archive with its files (FILE.eh3dlist writes a plain list)
+eh3d-launcher add-layer PROJECT LAYER            add a file (an archive copies a file of another folder and is saved)
+eh3d-launcher remove-layer PROJECT LAYER         take a file out of the project (the file itself is not deleted)
+eh3d-launcher verify PROJECT                     check that the files are there and unchanged (and saved, for an archive)
+eh3d-launcher info PROJECT                       the name, the files and the work zero
+eh3d-launcher open FILE.eh3d                     work on an archive: its files are unpacked beside it into NAME_files the first time
+eh3d-launcher save FILE.eh3d [--accept-changes] [--replace-job]   write NAME_files back into the archive
+eh3d-launcher pack LIST.eh3dlist ARCHIVE.eh3d    put a project list and its files into a new archive
+eh3d-launcher unpack ARCHIVE.eh3d DIR            write the files of an archive into DIR with project.eh3dlist (nothing is overwritten)
+eh3d-launcher recent [add FILE | remove FILE | clear]   show or change the recent projects
+eh3d-launcher history [PROJECT]                  what was done with the projects, the newest first
+eh3d-launcher help                               the help, also --help or -h after a command
 eh3d-launcher-gui [--shot FILE.png ...]          the window (a build with --features gui)
 ```
 
@@ -162,8 +168,10 @@ EH3D-SUITE-LAUNCHER/
 ├── src/
 │   ├── archive.rs                               ein Projekt und seine Dateien in einem .eh3d-Archiv gepackt und entpackt
 │   ├── browse.rs                                die Dateiliste des Fensters zum Öffnen einer Datei
+│   ├── cli_text.rs                              Hilfe und Sätze der Befehlszeile in den acht Sprachen
 │   ├── gui.rs                                   das Fenster (egui, mit dem Feature gui): zeichnet den Zustand und gibt weiter, was die Person tut
 │   ├── gui_main.rs                              das Fenster als eigenes Programm, unter Windows ohne Konsole
+│   ├── history.rs                               was mit den Projekten geschah, das Neueste zuerst
 │   ├── lang.rs                                  die Wörter des Fensters in den acht Sprachen
 │   ├── launch.rs                                ein Programm starten und bei Fehlern neu starten
 │   ├── limit.rs                                 Dateien mit Größenlimit lesen, ein Code je Ablehnung
@@ -177,6 +185,7 @@ EH3D-SUITE-LAUNCHER/
 │   └── window.rs                                der Zustand des Fensters ohne Bildschirm: Programme, Projekte, Dateien und Start
 ├── tests/
 │   ├── launcher.rs                              Tests von Bibliothek und Kommandozeile
+│   ├── project_archive.rs                       Tests von Archivprojekt, Verlauf und Befehlszeile
 │   ├── read_limit.rs                            Tests des Größenlimits der gelesenen Dateien
 │   ├── shot_sample.rs                           Tests der Beispiele im Fenster eines Bildes
 │   └── reqs.rs                                  Tests des Anforderungsregisters
@@ -211,7 +220,7 @@ EH3D-SUITE-LAUNCHER/
 
 * Das Fenster ist geschrieben und seine Logik getestet, wurde aber noch nicht auf einem Bildschirm angesehen.
 * Es wurde weder an einer Maschine noch mit einer Sammlung echter Dateien erprobt und hatte keine unabhängige Prüfung.
-* Es findet noch keine Maschinen im Netz, hält die Suite nicht aktuell (das macht EH3D-UPDATER) und die `.eh3dlist` ist eine JSON-Datei, die auf die Dateien zeigt; `pack` packt sie mit ihren Dateien in ein `.eh3d`-Archiv und `unpack` schreibt sie wieder aus (`src/archive.rs`), nur mit erfundenen Dateien erprobt. `open` entpackt ein `.eh3d`-Archiv neben sich und arbeitet mit dessen Projektliste.
+* Er findet noch keine Maschinen im Netz und hält die Suite nicht aktuell (das tut EH3D-UPDATER). Das Projekt ist ein `.eh3d`-Archiv, an dem im Ordner daneben gearbeitet wird; kein anderes Programm der Suite wurde mit einem vom Launcher geschriebenen Archiv erprobt, und erprobt wurde nur mit erfundenen Dateien. Eine `.eh3dlist` ist eine JSON-Datei, die nur auf die Dateien zeigt.
 
 **Als Nächstes**
 

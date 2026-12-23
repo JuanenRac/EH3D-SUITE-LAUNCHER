@@ -444,9 +444,9 @@ impl Window {
                     return false;
                 }
                 let mut file = dialog.browser.dir.join(name);
-                // a name with no extension at all is a project list; a name with another extension is refused by the same check as the command line
+                // a name with no extension at all is an archive; a name with another extension is refused by the same check as the command line
                 if file.extension().is_none() {
-                    file.set_extension(project::EXTENSION);
+                    file.set_extension(archive::ARCHIVE_EXTENSION);
                 }
                 self.new_project(&file, &dialog.project_name)
             }

@@ -2,7 +2,7 @@
 
 This register is the single source of the state of each capability: `STATUS.md` and the README files cite it and never state a state that it does not. A state is one of `planned`, `prototype`, `implemented` and `validated`. `validated` means that a person has run the capability on a real machine and the evidence of the manifest says `bench` or `field`; nothing here is validated, because nothing of this program has been run with the real programs of the suite on a workshop machine.
 
-The register has 30 requirements: 22 implemented, 4 prototype, 4 planned and 0 validated. By progress: 22 done, 4 partial, 0 pending and 4 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
+The register has 33 requirements: 26 implemented, 3 prototype, 4 planned and 0 validated. By progress: 26 done, 3 partial, 0 pending and 4 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
 
 ## How to read the register
 
@@ -64,7 +64,7 @@ The check is `tests/reqs.rs`: it reads this table, finds each test and fails whe
 |---|---|---|---|---|---|---|
 | SLCH-024 | The machines of the workshop are discovered on the network. | planned | blocked | none | `planned:discovery::the_machines_of_the_workshop_are_discovered` | Needs the machine-control programs to announce themselves. |
 | SLCH-025 | The updater is called from the window. | planned | blocked | none | `planned:updater::the_window_calls_the_updater` | Needs the updater to be startable with a project. |
-| SLCH-026 | A project is an archive that contains its files. | prototype | partial | host-test | `archive::what_is_packed_is_unpacked_with_the_same_bytes_and_a_list_that_verifies` | `pack` puts the project list and its files into the branch `manufacturing/` of a `.eh3d` project (the job the manufacturing programs read) and `unpack` writes them out with a new list; `open` (command and window) unpacks an archive beside itself once and works on the list there, never writing over what is already in that folder. Tried with invented files, and with no other program of the suite reading the archive in the test. |
+| SLCH-026 | A project is an archive that contains its files. | implemented | done | host-test | `project_archive::a_file_from_another_folder_is_copied_in_and_saved_and_taken_out_again` | Tried with invented files; no other program of the suite has read an archive saved by the launcher in a test. |
 | SLCH-027 | The launcher runs the real programs of the suite in a workshop. | planned | blocked | none | `planned:workshop::the_real_programs_are_started_and_restarted_in_a_workshop` | Needs a workshop with the programs built. |
 | SLCH-028 | The window is looked at on a screen of each system. | planned | blocked | none | `planned:window_screen::the_window_matches_the_reference_picture` | Needs a person at a screen. |
 
@@ -74,3 +74,11 @@ The check is `tests/reqs.rs`: it reads this table, finds each test and fails whe
 |---|---|---|---|---|---|---|
 | SLCH-029 | A work zero that is not two numbers is refused, and the file that holds it is left as it is. | implemented | done | host-test | `behaviour::a_damaged_work_zero_or_one_that_is_not_a_number_is_never_written_over` | - |
 | SLCH-030 | A layer is hashed before the project list is locked, and one that changes in between is not added. | implemented | done | host-test | `behaviour::a_layer_is_hashed_before_the_project_is_locked` | A change is told by the size and the time of the file. |
+
+## Saving, history and the command line
+
+| ID | Requirement | State | Progress | Evidence | Test | Limits |
+|---|---|---|---|---|---|---|
+| SLCH-031 | A job that another program changed, a changed file or a missing one is not written into the archive unless the person allows it, and a missing one never. | implemented | done | host-test | `project_archive::a_job_that_another_program_changed_is_not_written_over_unless_asked` | A change by another program is told by the content hash of the branch `manufacturing/`. |
+| SLCH-032 | The recent projects can be taken out of the list and what was done with the projects is kept as a history. | implemented | done | host-test | `project_archive::the_command_line_works_on_an_archive_from_the_first_file_to_the_history` | - |
+| SLCH-033 | A damaged project ends with 1 and a wrong use with 2, and the help and the sentences of the command line are in the eight languages. | implemented | done | host-test | `project_archive::a_damaged_project_ends_with_1_and_a_wrong_use_with_2` | The reasons given by the library are in English. |

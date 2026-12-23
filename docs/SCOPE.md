@@ -4,13 +4,14 @@ Status: **host-test**. EH3D-SUITE-LAUNCHER is a library, a command line (`eh3d-l
 
 ## Purpose
 
-The hub of the suite: every repository says what it is in its `eh3d.project.json`; the launcher reads them, tells which programs are built, starts one of them with a project and starts it again after a crash. It also keeps the project file (`.eh3dlist`: the name, the files of a job with their kind and checksum and the work zero) and the list of recent projects.
+The hub of the suite: every repository says what it is in its `eh3d.project.json`; the launcher reads them, tells which programs are built, starts one of them with a project and starts it again after a crash. It also keeps the project: an archive (`.eh3d`) with the files of a job, their kind and checksum and the work zero (or a plain list `.eh3dlist` that points at them), the list of recent projects and a history of what was done.
 
 ## What it does
 
 * Finds the repositories of the suite by their manifests, skips a damaged manifest with a reason instead of stopping, and compares versions number by number.
 * Finds the binary of a program by the `[[bin]]` name of its `Cargo.toml`, in release before debug.
 * Starts a program and, when it crashes, starts it again up to a set number of times with a wait that doubles and stops growing at thirty seconds; a program that ends well, ends by a signal or refuses its arguments is not started again.
+* Writes and saves the archive project (only its branch `manufacturing/`), never over a job another program changed unless asked.
 * Writes and reads the project file with the name, the files of the job with their kind and SHA-256 and the work zero, refuses a path that leaves the project and migrates the first format.
 * Keeps the last ten projects, without repeats, and notices a changed or missing file of a project when it verifies.
 * Reads manifests and lists only within a size limit, and shows all of this in a window (built with `--features gui`) in eight languages.
@@ -20,7 +21,7 @@ The hub of the suite: every repository says what it is in its `eh3d.project.json
 * No decision about a machine: starting a program does not move anything, and the limits, the interlocks and the emergency stop belong to the machine (see below).
 * No discovery of the machines of the workshop on the network yet (see `NOT_YET.md`).
 * No updating of the suite: that belongs to the updater.
-* The `.eh3dlist` points at the files and does not contain them; `pack`, `unpack` and `open` make, unpack and open the `.eh3d` archive that does.
+* No change of the other branches of an archive: they belong to the programs that wrote them.
 * No claim that anything was proven on a workshop machine: the evidence of every capability is `simulator` or `host-test`.
 
 ## Where it sits

@@ -55,7 +55,7 @@ GPL-3.0-or-later - see LICENSE
 | コマンドライン | 🟡 | `eh3d-launcher` はライブラリと同じ関数を実行して結果を表示します。エラーはメッセージと 0 以外の終了コードで返ります。 |
 | テスト | 🟡 | 242 件のテストが通ります（`cargo test`）。通常ケース、境界ケース、破損入力に加え、異常終了し、再起動され、そのたびに待ち時間が延び、最後に断念される模擬プログラムを含みます。 |
 | セキュリティ | 🟡 | 安全な Rust のみ（`forbid(unsafe_code)`）。受け取ったファイルでパニックせず、不正な値は理由付きのエラーになります。独立したレビューはありません。 |
-| ウィンドウ | 🟠 | 作成済み（egui、`--features gui`、プログラム `eh3d-launcher-gui`）：最近のプロジェクト、プロジェクトを開く／作成する、コマンドラインと同じ検証でファイルを追加・削除する、スイートのプログラムを一覧しボタンで起動する。ロジックはテスト済みですが、まだ画面での確認はしていません。 |
+| ウィンドウ | 🟠 | 作成済み（egui、`--features gui`、プログラム `eh3d-launcher-gui`）：最近のプロジェクト、プロジェクトを開く／作成する、コマンドラインと同じ検証でファイルを追加・削除する、スイートのプログラムを一覧しボタンで起動する。ロジックはテスト済みですが、まだ画面での確認はしていません。アーカイブのプロジェクトの保存、履歴の表示、最近の一覧からの削除もできます。 |
 | 実機 | 🔴 | 未試験：ここにあるものは機械で実行したことがありません。 |
 | ドキュメント | 🟡 | 8 言語の README、変更履歴、`docs/` から描いた 2 枚の図。 |
 
@@ -64,6 +64,7 @@ GPL-3.0-or-later - see LICENSE
 * **レジストリ**（`src/registry.rs`）：スイートの各リポジトリは `eh3d.project.json` で自分が何かを示します。ランチャーはそれを読み、壊れたものは理由付きで飛ばし、ビルド済みのプログラムを知らせます。
 * **ランチャー**（`src/launch.rs`）：スイートのプログラムを起動し、エラーで終了したら待ち時間を倍にしながら最大 2 回再起動します。正常終了したプログラムはそのままにします。
 * **プロジェクト ファイル**（`src/project.rs`、`.eh3dlist`）：名前、ジョブのファイル（種類と SHA-256）、作業ゼロ。読み込み時にプロジェクト外に出るパスを拒否し、最初の形式を移行します。2つの数値になっていないワーク原点は拒否され、ファイルはそのまま残ります。**最近のプロジェクト**（`src/recent.rs`）は直近 10 件を保持します。
+* **アーカイブ形式のプロジェクト**（`src/archive.rs`、`.eh3d`）：ファイルを含むプロジェクトです。`new-project` で作成し、`add-layer` と `remove-layer` はすぐに保存します（別フォルダのファイルは先に作業フォルダ `NAME_files` へコピーします）。`save` はそのフォルダを `manufacturing/` ブランチだけに書き戻し、アーカイブが各ファイルについて持つ情報と他のブランチは保たれます。変更されたファイルには `--accept-changes` が必要で、後から別のプログラムが変更したジョブは `--replace-job` がなければ上書きしません。`verify` と `info` はフォルダとアーカイブの内容が同じかを示します。操作の履歴（`src/history.rs`）は最近のプロジェクトと並べて保存します。
 * **検索と再起動：** プログラムのバイナリは `Cargo.toml` の `[[bin]]` 名（`eh3d-camdebug`、`eh3d-pnp` など）で見つかります。オペレーターが意図して終了した（シグナル）プログラムや、引数を拒否した（終了コード 1 または 2）プログラムは再起動されず、クラッシュした場合だけ再起動されます。
 * **ウィンドウ**（`src/window.rs`、`src/gui.rs`；`--features gui`、プログラム `eh3d-launcher-gui`）：最近のプロジェクト、プロジェクトを開く／作成する、`add-layer` と同じ検証でファイルを追加・削除する、スイートのプログラムをプロジェクト付きでボタンから起動する。状態、操作、設定、文言はテスト付きの単純なコードで、描画は薄い層です。作成済みですが、まだ画面では確認していません。
 
@@ -101,18 +102,23 @@ EH3D-SUITE-LAUNCHER は EH3D Fabrication Suite のプログラムの一つです
 
 ## 🔌 インターフェース
 
-ライブラリは `eh3d_suite_launcher`（`use eh3d_suite_launcher::...`）、コマンドラインは `eh3d-launcher` です。コマンドは次のとおりで、結果は標準出力に表示され、エラーは標準エラー出力に 0 以外の終了コードで報告されます。作業が失敗した場合（たとえば読めないファイル）は 1、コマンドラインの使い方が誤っている場合（未知のコマンドやオプション、コマンドに必要なものが足りない場合）は 2 です。ネットワークアクセスはありません。
+ライブラリは `eh3d_suite_launcher`（`use eh3d_suite_launcher::...`）、コマンドラインは `eh3d-launcher` です。コマンドは次のとおりで、結果は標準出力に表示され、エラーは標準エラー出力に 0 以外の終了コードで報告されます。作業が失敗した場合（たとえば読めないファイル）は 1、コマンドラインの使い方が誤っている場合（未知のコマンドやオプション、コマンドに必要なものが足りない場合）は 2 です。ネットワークアクセスはありません。壊れたプロジェクトは処理の失敗（1）です。ヘルプ、結果、拒否の理由の見出しは8言語で表示します（`launcher.cfg` の `language`、なければシステムの言語）。
 
 ```text
 eh3d-launcher list [--workspace DIR] [--all]     the programs found (--all also lists firmware, services and apps)
-eh3d-launcher launch NAME [-- ARGS...]           start a program of the suite, again up to 2 times if it fails
-eh3d-launcher new-project FILE.eh3dlist NAME     write an empty project list
-eh3d-launcher add-layer FILE.eh3dlist LAYER      add a file under the folder of the project (kind and SHA-256 are recorded)
-eh3d-launcher verify FILE.eh3dlist               check that the files of the project are there and unchanged
-eh3d-launcher pack FILE.eh3dlist OUT.eh3d        put the project and its files into one .eh3d archive (a new file; the files are checked first)
-eh3d-launcher unpack FILE.eh3d DIR               write the files of an archive into DIR with a project list project.eh3dlist (nothing is overwritten)
-eh3d-launcher open FILE.eh3d                     work on an archive: its files are unpacked beside it into NAME_files the first time, and the project list there is remembered
-eh3d-launcher recent [add FILE]                  show the recent projects, or put one at the head
+eh3d-launcher launch NAME [-- ARGS...]           start a program of the suite, again up to 2 times if it crashes
+eh3d-launcher new-project FILE.eh3d NAME         a new project: an archive with its files (FILE.eh3dlist writes a plain list)
+eh3d-launcher add-layer PROJECT LAYER            add a file (an archive copies a file of another folder and is saved)
+eh3d-launcher remove-layer PROJECT LAYER         take a file out of the project (the file itself is not deleted)
+eh3d-launcher verify PROJECT                     check that the files are there and unchanged (and saved, for an archive)
+eh3d-launcher info PROJECT                       the name, the files and the work zero
+eh3d-launcher open FILE.eh3d                     work on an archive: its files are unpacked beside it into NAME_files the first time
+eh3d-launcher save FILE.eh3d [--accept-changes] [--replace-job]   write NAME_files back into the archive
+eh3d-launcher pack LIST.eh3dlist ARCHIVE.eh3d    put a project list and its files into a new archive
+eh3d-launcher unpack ARCHIVE.eh3d DIR            write the files of an archive into DIR with project.eh3dlist (nothing is overwritten)
+eh3d-launcher recent [add FILE | remove FILE | clear]   show or change the recent projects
+eh3d-launcher history [PROJECT]                  what was done with the projects, the newest first
+eh3d-launcher help                               the help, also --help or -h after a command
 eh3d-launcher-gui [--shot FILE.png ...]          the window (a build with --features gui)
 ```
 
@@ -162,8 +168,10 @@ EH3D-SUITE-LAUNCHER/
 ├── src/
 │   ├── archive.rs                               プロジェクトとそのファイルを .eh3d アーカイブにまとめ、展開する
 │   ├── browse.rs                                ファイルを開くウィンドウのファイル一覧
+│   ├── cli_text.rs                              コマンドラインのヘルプと文言（8言語）
 │   ├── gui.rs                                   ウィンドウ（egui、gui 機能）：状態を描き、操作を伝える
 │   ├── gui_main.rs                              独立したウィンドウ用プログラム（Windows ではコンソールなし）
+│   ├── history.rs                               プロジェクトの操作履歴（新しい順）
 │   ├── lang.rs                                  ウィンドウの文言（8言語）
 │   ├── launch.rs                                プログラムの起動と、失敗時の再起動
 │   ├── limit.rs                                 サイズ上限付きの読み込みと拒否ごとのコード
@@ -177,6 +185,7 @@ EH3D-SUITE-LAUNCHER/
 │   └── window.rs                                画面なしのウィンドウの状態：プログラム、プロジェクト、ファイル、起動
 ├── tests/
 │   ├── launcher.rs                              ライブラリとコマンドラインのテスト
+│   ├── project_archive.rs                       アーカイブのプロジェクト、履歴、コマンドラインのテスト
 │   ├── read_limit.rs                            読み込むファイルのサイズ上限のテスト
 │   ├── shot_sample.rs                           画像用ウィンドウでのサンプルのテスト
 │   └── reqs.rs                                  要件一覧のテスト
@@ -211,7 +220,7 @@ EH3D-SUITE-LAUNCHER/
 
 * ウィンドウは書かれロジックはテスト済みですが、まだ画面での確認はしていません。
 * 機械でも実際のファイルの集まりでも試しておらず、独立したレビューも受けていません。
-* ネットワーク上の機械はまだ検出せず、スイートの更新も行わず（EH3D-UPDATER の役目）、`.eh3dlist` はファイルを指す JSON です。`pack` はそれをファイルごと `.eh3d` アーカイブに入れ、`unpack` は書き出します（`src/archive.rs`）。作り物のファイルでしか試していません。`open` は `.eh3d` アーカイブをその隣に展開し、そのプロジェクト リストで作業します。
+* ネットワーク上の機械の検出はまだできず、スイートの更新も行いません（EH3D-UPDATER が担当します）。プロジェクトは `.eh3d` アーカイブで、隣のフォルダで作業します。ランチャーが書いたアーカイブをスイートの他のプログラムで試したことはなく、試験は架空のファイルのみです。`.eh3dlist` はファイルを指すだけの JSON です。
 
 **次のステップ**
 
