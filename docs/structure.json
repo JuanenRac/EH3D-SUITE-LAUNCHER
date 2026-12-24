@@ -13,7 +13,7 @@
   ],
   "tagline": {
     "en": "Two levels: the folders, and the files that carry the logic.",
-    "es": "Dos niveles: las carpetas y los ficheros que llevan la lógica.",
+    "es": "Dos niveles: las carpetas y los archivos que llevan la lógica.",
     "de": "Zwei Ebenen: die Ordner und die Dateien, die die Logik tragen.",
     "fr": "Deux niveaux : les dossiers et les fichiers qui portent la logique.",
     "it": "Due livelli: le cartelle e i file che portano la logica.",
@@ -31,7 +31,7 @@
           "name": "archive.rs",
           "desc": {
             "en": "a project and its files packed into one .eh3d archive and unpacked",
-            "es": "un proyecto y sus ficheros empaquetados en un archivo .eh3d y desempaquetados",
+            "es": "un proyecto y sus archivos empaquetados en un paquete .eh3d y desempaquetados",
             "de": "ein Projekt und seine Dateien in einem .eh3d-Archiv gepackt und entpackt",
             "fr": "un projet et ses fichiers empaquetés dans une archive .eh3d et dépaquetés",
             "it": "un progetto e i suoi file impacchettati in un archivio .eh3d e spacchettati",
@@ -44,7 +44,7 @@
           "name": "browse.rs",
           "desc": {
             "en": "the list of files of the window that opens a file",
-            "es": "la lista de ficheros de la ventana que abre un fichero",
+            "es": "la lista de archivos de la ventana que abre un archivo",
             "de": "die Dateiliste des Fensters zum Öffnen einer Datei",
             "fr": "la liste des fichiers de la fenêtre d'ouverture d'un fichier",
             "it": "l'elenco dei file della finestra che apre un file",
@@ -135,7 +135,7 @@
           "name": "limit.rs",
           "desc": {
             "en": "files read with a size limit and a code for each refusal",
-            "es": "ficheros leídos con límite de tamaño y un código por rechazo",
+            "es": "archivos leídos con límite de tamaño y un código por rechazo",
             "de": "Dateien mit Größenlimit lesen, ein Code je Ablehnung",
             "fr": "fichiers lus avec limite de taille, un code par refus",
             "it": "file letti con limite di dimensione, un codice per rifiuto",
@@ -174,7 +174,7 @@
           "name": "project.rs",
           "desc": {
             "en": "the project list: its files with kind and SHA-256",
-            "es": "la lista del proyecto: sus ficheros con tipo y SHA-256",
+            "es": "la lista del proyecto: sus archivos con tipo y SHA-256",
             "de": "die Projektliste: ihre Dateien mit Art und SHA-256",
             "fr": "la liste du projet : ses fichiers, type et SHA-256",
             "it": "la lista del progetto: i file con tipo e SHA-256",
@@ -239,7 +239,7 @@
           "name": "window.rs",
           "desc": {
             "en": "the state of the window, no screen needed: programs, projects, files and launching",
-            "es": "el estado de la ventana sin pantalla: programas, proyectos, ficheros e inicio de programas",
+            "es": "el estado de la ventana sin pantalla: programas, proyectos, archivos e inicio de programas",
             "de": "der Zustand des Fensters ohne Bildschirm: Programme, Projekte, Dateien und Start",
             "fr": "l'état de la fenêtre sans écran : programmes, projets, fichiers et lancement",
             "it": "lo stato della finestra senza schermo: programmi, progetti, file e avvio",
@@ -272,7 +272,7 @@
           "name": "project_archive.rs",
           "desc": {
             "en": "tests of the archive project, the history and the command line",
-            "es": "pruebas del proyecto como archivo, el historial y la línea de comandos",
+            "es": "pruebas del proyecto como paquete, el historial y la línea de comandos",
             "de": "Tests von Archivprojekt, Verlauf und Befehlszeile",
             "fr": "tests du projet en archive, de l'historique et de la ligne de commande",
             "it": "test del progetto in archivio, della cronologia e della riga di comando",
@@ -285,7 +285,7 @@
           "name": "read_limit.rs",
           "desc": {
             "en": "tests of the size limit of the files that are read",
-            "es": "pruebas del límite de tamaño de los ficheros que se leen",
+            "es": "pruebas del límite de tamaño de los archivos que se leen",
             "de": "Tests des Größenlimits der gelesenen Dateien",
             "fr": "tests de la limite de taille des fichiers lus",
             "it": "test del limite di dimensione dei file letti",

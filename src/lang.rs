@@ -346,7 +346,7 @@ impl Msg {
             ],
             Msg::Layers => [
                 "Files of the project",
-                "Ficheros del proyecto",
+                "Archivos del proyecto",
                 "Dateien des Projekts",
                 "Fichiers du projet",
                 "File del progetto",
@@ -356,7 +356,7 @@ impl Msg {
             ],
             Msg::NoLayers => [
                 "The project has no files yet",
-                "El proyecto aún no tiene ficheros",
+                "El proyecto aún no tiene archivos",
                 "Das Projekt hat noch keine Dateien",
                 "Le projet n'a pas encore de fichiers",
                 "Il progetto non ha ancora file",
@@ -366,7 +366,7 @@ impl Msg {
             ],
             Msg::AddLayer => [
                 "Add file...",
-                "Añadir fichero...",
+                "Añadir archivo...",
                 "Datei hinzufügen...",
                 "Ajouter un fichier...",
                 "Aggiungi file...",
@@ -386,7 +386,7 @@ impl Msg {
             ],
             Msg::VerifyFiles => [
                 "Verify files",
-                "Verificar ficheros",
+                "Verificar archivos",
                 "Dateien prüfen",
                 "Vérifier les fichiers",
                 "Verifica i file",
@@ -526,7 +526,7 @@ impl Msg {
             ],
             Msg::AllFiles => [
                 "All files",
-                "Todos los ficheros",
+                "Todos los archivos",
                 "Alle Dateien",
                 "Tous les fichiers",
                 "Tutti i file",
@@ -556,7 +556,7 @@ impl Msg {
             ],
             Msg::FileName => [
                 "File name",
-                "Nombre del fichero",
+                "Nombre del archivo",
                 "Dateiname",
                 "Nom du fichier",
                 "Nome del file",
@@ -626,7 +626,7 @@ impl Msg {
             ],
             Msg::AddTitle => [
                 "Add a file to the project",
-                "Añadir un fichero al proyecto",
+                "Añadir un archivo al proyecto",
                 "Datei zum Projekt hinzufügen",
                 "Ajouter un fichier au projet",
                 "Aggiungi un file al progetto",
@@ -646,7 +646,7 @@ impl Msg {
             ],
             Msg::Opened => [
                 "Project {0}: {1} files",
-                "Proyecto {0}: {1} ficheros",
+                "Proyecto {0}: {1} archivos",
                 "Projekt {0}: {1} Dateien",
                 "Projet {0} : {1} fichiers",
                 "Progetto {0}: {1} file",
@@ -666,7 +666,7 @@ impl Msg {
             ],
             Msg::LayerAdded => [
                 "Added {0} ({1} files in the project)",
-                "Añadido {0} ({1} ficheros en el proyecto)",
+                "Añadido {0} ({1} archivos en el proyecto)",
                 "{0} hinzugefügt ({1} Dateien im Projekt)",
                 "{0} ajouté ({1} fichiers dans le projet)",
                 "Aggiunto {0} ({1} file nel progetto)",
@@ -676,7 +676,7 @@ impl Msg {
             ],
             Msg::LayerRemoved => [
                 "Removed {0} ({1} files left)",
-                "Quitado {0} (quedan {1} ficheros)",
+                "Quitado {0} (quedan {1} archivos)",
                 "{0} entfernt ({1} Dateien übrig)",
                 "{0} retiré ({1} fichiers restants)",
                 "Rimosso {0} ({1} file rimasti)",
@@ -686,7 +686,7 @@ impl Msg {
             ],
             Msg::Verified => [
                 "{0}: {1} files, all there and unchanged",
-                "{0}: {1} ficheros, todos presentes y sin cambios",
+                "{0}: {1} archivos, todos presentes y sin cambios",
                 "{0}: {1} Dateien, alle vorhanden und unverändert",
                 "{0} : {1} fichiers, tous présents et inchangés",
                 "{0}: {1} file, tutti presenti e invariati",
@@ -696,7 +696,7 @@ impl Msg {
             ],
             Msg::VerifiedPartly => [
                 "{0}: {1} files, all there; {2} without a checksum, not verified: {3}",
-                "{0}: {1} ficheros, todos presentes; {2} sin suma de comprobación, sin verificar: {3}",
+                "{0}: {1} archivos, todos presentes; {2} sin suma de comprobación, sin verificar: {3}",
                 "{0}: {1} Dateien, alle vorhanden; {2} ohne Prüfsumme, nicht geprüft: {3}",
                 "{0} : {1} fichiers, tous présents ; {2} sans somme de contrôle, non vérifiés : {3}",
                 "{0}: {1} file, tutti presenti; {2} senza checksum, non verificati: {3}",
@@ -706,7 +706,7 @@ impl Msg {
             ],
             Msg::VerifyFailed => [
                 "{0} problems found in the files of the project (see the details)",
-                "Se han encontrado {0} problemas en los ficheros del proyecto (vea los detalles)",
+                "Se han encontrado {0} problemas en los archivos del proyecto (vea los detalles)",
                 "{0} Probleme in den Dateien des Projekts gefunden (siehe Einzelheiten)",
                 "{0} problèmes trouvés dans les fichiers du projet (voir les détails)",
                 "Trovati {0} problemi nei file del progetto (vedi i dettagli)",
@@ -796,7 +796,7 @@ impl Msg {
             ],
             Msg::BadSettings => [
                 "The settings file is not valid, the defaults are used: {0}",
-                "El fichero de ajustes no es válido, se usan los valores por defecto: {0}",
+                "El archivo de ajustes no es válido, se usan los valores por defecto: {0}",
                 "Die Einstellungsdatei ist ungültig, die Standardwerte werden verwendet: {0}",
                 "Le fichier de réglages n'est pas valide, les valeurs par défaut sont utilisées : {0}",
                 "Il file delle impostazioni non è valido, si usano i valori predefiniti: {0}",
@@ -806,7 +806,7 @@ impl Msg {
             ],
             Msg::NeedFileName => [
                 "Write the name of the file of the project",
-                "Escriba el nombre del fichero del proyecto",
+                "Escriba el nombre del archivo del proyecto",
                 "Geben Sie den Dateinamen des Projekts ein",
                 "Écrivez le nom du fichier du projet",
                 "Scrivi il nome del file del progetto",
@@ -816,7 +816,7 @@ impl Msg {
             ],
             Msg::Save => [
                 "Save into the archive",
-                "Guardar en el archivo",
+                "Guardar en el paquete",
                 "Im Archiv speichern",
                 "Enregistrer dans l'archive",
                 "Salva nell'archivio",
@@ -826,7 +826,7 @@ impl Msg {
             ],
             Msg::SaveChanged => [
                 "Save, recording changed files",
-                "Guardar registrando los ficheros cambiados",
+                "Guardar registrando los archivos cambiados",
                 "Speichern und geänderte Dateien erfassen",
                 "Enregistrer en notant les fichiers modifiés",
                 "Salva registrando i file modificati",
@@ -836,7 +836,7 @@ impl Msg {
             ],
             Msg::Saved => [
                 "Saved into {0} ({1} files)",
-                "Guardado en {0} ({1} ficheros)",
+                "Guardado en {0} ({1} archivos)",
                 "In {0} gespeichert ({1} Dateien)",
                 "Enregistré dans {0} ({1} fichiers)",
                 "Salvato in {0} ({1} file)",
@@ -846,7 +846,7 @@ impl Msg {
             ],
             Msg::ArchiveChanged => [
                 "{0}: the job in the archive was changed since this folder was written; nothing was written. To put the folder over it, use: save --replace-job",
-                "{0}: el trabajo del archivo ha cambiado desde que se escribió esta carpeta; no se ha escrito nada. Para poner la carpeta por encima, use: save --replace-job",
+                "{0}: el trabajo del paquete ha cambiado desde que se escribió esta carpeta; no se ha escrito nada. Para poner la carpeta por encima, use: save --replace-job",
                 "{0}: Der Auftrag im Archiv wurde geändert, seit dieser Ordner geschrieben wurde; nichts wurde geschrieben. Um ihn mit dem Ordner zu ersetzen: save --replace-job",
                 "{0} : le travail de l'archive a changé depuis l'écriture de ce dossier ; rien n'a été écrit. Pour le remplacer par le dossier : save --replace-job",
                 "{0}: il lavoro nell'archivio è cambiato da quando è stata scritta questa cartella; non è stato scritto nulla. Per sostituirlo con la cartella: save --replace-job",
@@ -856,7 +856,7 @@ impl Msg {
             ],
             Msg::FilesChanged => [
                 "Nothing was written; files of the folder are changed or missing: {0}",
-                "No se ha escrito nada; hay ficheros de la carpeta cambiados o ausentes: {0}",
+                "No se ha escrito nada; hay archivos de la carpeta cambiados o ausentes: {0}",
                 "Nichts wurde geschrieben; Dateien im Ordner sind geändert oder fehlen: {0}",
                 "Rien n'a été écrit ; des fichiers du dossier ont changé ou manquent : {0}",
                 "Non è stato scritto nulla; ci sono file della cartella modificati o mancanti: {0}",
@@ -966,7 +966,7 @@ impl Msg {
             ],
             Msg::ActAdded => [
                 "file added",
-                "fichero añadido",
+                "archivo añadido",
                 "Datei hinzugefügt",
                 "fichier ajouté",
                 "file aggiunto",
@@ -976,7 +976,7 @@ impl Msg {
             ],
             Msg::ActRemoved => [
                 "file removed",
-                "fichero quitado",
+                "archivo quitado",
                 "Datei entfernt",
                 "fichier retiré",
                 "file rimosso",

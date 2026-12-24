@@ -144,7 +144,7 @@ pub fn language() -> &'static str {
 /// The text of a message in `lang`, with `arg` in the place of `{0}`.
 pub fn message(msg: Msg, lang: &str, arg: &str) -> String {
     let text = match (msg, lang) {
-        (Msg::NoWorkspace, "es") => "launch necesita la carpeta que contiene los repositorios en el fichero de configuración ({0}): escriba 'workspace = RUTA_COMPLETA' en él",
+        (Msg::NoWorkspace, "es") => "launch necesita la carpeta que contiene los repositorios en el archivo de configuración ({0}): escriba 'workspace = RUTA_COMPLETA' en él",
         (Msg::NoWorkspace, "de") => "launch braucht den Ordner mit den Repositories in der Konfigurationsdatei ({0}): 'workspace = VOLLSTÄNDIGER_PFAD' eintragen",
         (Msg::NoWorkspace, "fr") => "launch a besoin du dossier qui contient les dépôts dans le fichier de configuration ({0}) : y écrire 'workspace = CHEMIN_COMPLET'",
         (Msg::NoWorkspace, "it") => "launch richiede la cartella che contiene i repository nel file di configurazione ({0}): scrivere 'workspace = PERCORSO_COMPLETO'",

@@ -95,7 +95,7 @@ impl Say {
             ],
             Say::Added => [
                 "added {0} ({1} files in the project)",
-                "añadido {0} ({1} ficheros en el proyecto)",
+                "añadido {0} ({1} archivos en el proyecto)",
                 "{0} hinzugefügt ({1} Dateien im Projekt)",
                 "{0} ajouté ({1} fichiers dans le projet)",
                 "aggiunto {0} ({1} file nel progetto)",
@@ -105,7 +105,7 @@ impl Say {
             ],
             Say::Removed => [
                 "removed {0} ({1} files left)",
-                "quitado {0} (quedan {1} ficheros)",
+                "quitado {0} (quedan {1} archivos)",
                 "{0} entfernt ({1} Dateien übrig)",
                 "{0} retiré ({1} fichiers restants)",
                 "rimosso {0} ({1} file rimasti)",
@@ -115,7 +115,7 @@ impl Say {
             ],
             Say::Packed => [
                 "{0} files packed into {1}",
-                "{0} ficheros empaquetados en {1}",
+                "{0} archivos empaquetados en {1}",
                 "{0} Dateien in {1} gepackt",
                 "{0} fichiers empaquetés dans {1}",
                 "{0} file impacchettati in {1}",
@@ -125,7 +125,7 @@ impl Say {
             ],
             Say::Unpacked => [
                 "{0} files written; the project list is {1}",
-                "{0} ficheros escritos; la lista del proyecto es {1}",
+                "{0} archivos escritos; la lista del proyecto es {1}",
                 "{0} Dateien geschrieben; die Projektliste ist {1}",
                 "{0} fichiers écrits ; la liste du projet est {1}",
                 "{0} file scritti; l'elenco del progetto è {1}",
@@ -135,7 +135,7 @@ impl Say {
             ],
             Say::There => [
                 "{0} files; the project list that is there is {1}",
-                "{0} ficheros; la lista del proyecto que ya está es {1}",
+                "{0} archivos; la lista del proyecto que ya está es {1}",
                 "{0} Dateien; die vorhandene Projektliste ist {1}",
                 "{0} fichiers ; la liste du projet déjà présente est {1}",
                 "{0} file; l'elenco del progetto già presente è {1}",
@@ -145,7 +145,7 @@ impl Say {
             ],
             Say::Verified => [
                 "{0}: {1} files, all there and unchanged",
-                "{0}: {1} ficheros, todos presentes y sin cambios",
+                "{0}: {1} archivos, todos presentes y sin cambios",
                 "{0}: {1} Dateien, alle vorhanden und unverändert",
                 "{0} : {1} fichiers, tous présents et inchangés",
                 "{0}: {1} file, tutti presenti e invariati",
@@ -155,7 +155,7 @@ impl Say {
             ],
             Say::Partly => [
                 "{0}: {1} files, all there; {2} without a checksum, not verified: {3}",
-                "{0}: {1} ficheros, todos presentes; {2} sin suma de comprobación, sin verificar: {3}",
+                "{0}: {1} archivos, todos presentes; {2} sin suma de comprobación, sin verificar: {3}",
                 "{0}: {1} Dateien, alle vorhanden; {2} ohne Prüfsumme, nicht geprüft: {3}",
                 "{0} : {1} fichiers, tous présents ; {2} sans somme de contrôle, non vérifiés : {3}",
                 "{0}: {1} file, tutti presenti; {2} senza checksum, non verificati: {3}",
@@ -294,7 +294,7 @@ const COMMANDS: [(&str, [&str; 8]); 14] = [
         "new-project FILE.eh3d NAME",
         [
             "a new project: an archive with its files (FILE.eh3dlist writes a plain list instead)",
-            "un proyecto nuevo: un archivo con sus ficheros (FILE.eh3dlist escribe solo una lista)",
+            "un proyecto nuevo: un paquete con sus archivos (FILE.eh3dlist escribe solo una lista)",
             "ein neues Projekt: ein Archiv mit seinen Dateien (FILE.eh3dlist schreibt nur eine Liste)",
             "un nouveau projet : une archive avec ses fichiers (FILE.eh3dlist écrit une simple liste)",
             "un progetto nuovo: un archivio con i suoi file (FILE.eh3dlist scrive solo un elenco)",
@@ -307,7 +307,7 @@ const COMMANDS: [(&str, [&str; 8]); 14] = [
         "add-layer PROJECT LAYER",
         [
             "add a file (an archive takes a copy of a file from another folder and is saved)",
-            "añadir un fichero (un archivo copia el fichero de otra carpeta y se guarda)",
+            "añadir un archivo (un paquete copia el archivo de otra carpeta y se guarda)",
             "eine Datei hinzufügen (ein Archiv kopiert Dateien aus anderen Ordnern und wird gespeichert)",
             "ajouter un fichier (une archive copie un fichier d'un autre dossier et est enregistrée)",
             "aggiungere un file (un archivio copia un file di un'altra cartella e viene salvato)",
@@ -320,7 +320,7 @@ const COMMANDS: [(&str, [&str; 8]); 14] = [
         "remove-layer PROJECT LAYER",
         [
             "take a file out of the project (the file itself is not deleted)",
-            "quitar un fichero del proyecto (el fichero no se borra)",
+            "quitar un archivo del proyecto (el archivo no se borra)",
             "eine Datei aus dem Projekt nehmen (die Datei wird nicht gelöscht)",
             "retirer un fichier du projet (le fichier n'est pas supprimé)",
             "togliere un file dal progetto (il file non viene eliminato)",
@@ -333,7 +333,7 @@ const COMMANDS: [(&str, [&str; 8]); 14] = [
         "verify PROJECT",
         [
             "check that the files are there and unchanged (and saved, for an archive)",
-            "comprobar que los ficheros están y no han cambiado (y guardados, en un archivo)",
+            "comprobar que los archivos están y no han cambiado (y guardados, en un paquete)",
             "prüfen, ob die Dateien vorhanden und unverändert (beim Archiv auch gespeichert) sind",
             "vérifier que les fichiers sont là et inchangés (et enregistrés, pour une archive)",
             "controllare che i file ci siano e siano invariati (e salvati, per un archivio)",
@@ -346,7 +346,7 @@ const COMMANDS: [(&str, [&str; 8]); 14] = [
         "info PROJECT",
         [
             "show the name, the files and the work zero of a project",
-            "mostrar el nombre, los ficheros y el cero de trabajo de un proyecto",
+            "mostrar el nombre, los archivos y el cero de trabajo de un proyecto",
             "Name, Dateien und Werkstücknullpunkt eines Projekts anzeigen",
             "afficher le nom, les fichiers et l'origine de travail d'un projet",
             "mostrare nome, file e zero di lavoro di un progetto",
@@ -359,7 +359,7 @@ const COMMANDS: [(&str, [&str; 8]); 14] = [
         "open FILE.eh3d",
         [
             "work on an archive: its files are unpacked beside it into NAME_files the first time",
-            "trabajar con un archivo: sus ficheros se desempaquetan al lado, en NAME_files, la primera vez",
+            "trabajar con un paquete: sus archivos se desempaquetan al lado, en NAME_files, la primera vez",
             "an einem Archiv arbeiten: beim ersten Mal werden die Dateien daneben nach NAME_files entpackt",
             "travailler sur une archive : ses fichiers sont dépaquetés à côté, dans NAME_files, la première fois",
             "lavorare su un archivio: la prima volta i file vengono spacchettati accanto, in NAME_files",
@@ -372,7 +372,7 @@ const COMMANDS: [(&str, [&str; 8]); 14] = [
         "save FILE.eh3d [--accept-changes] [--replace-job]",
         [
             "write NAME_files back into the archive (--accept-changes records changed files; --replace-job writes over a job changed since)",
-            "guardar NAME_files en el archivo (--accept-changes registra los ficheros cambiados; --replace-job pisa un trabajo cambiado desde entonces)",
+            "guardar NAME_files en el paquete (--accept-changes registra los archivos cambiados; --replace-job pisa un trabajo cambiado desde entonces)",
             "NAME_files ins Archiv zurückschreiben (--accept-changes erfasst geänderte Dateien; --replace-job überschreibt einen inzwischen geänderten Auftrag)",
             "réécrire NAME_files dans l'archive (--accept-changes note les fichiers modifiés ; --replace-job écrase un travail modifié depuis)",
             "riscrivere NAME_files nell'archivio (--accept-changes registra i file modificati; --replace-job sovrascrive un lavoro cambiato nel frattempo)",
@@ -385,7 +385,7 @@ const COMMANDS: [(&str, [&str; 8]); 14] = [
         "pack LIST.eh3dlist ARCHIVE.eh3d",
         [
             "put a project list and its files into a new archive",
-            "meter una lista de proyecto y sus ficheros en un archivo nuevo",
+            "meter una lista de proyecto y sus archivos en un paquete nuevo",
             "eine Projektliste mit ihren Dateien in ein neues Archiv packen",
             "mettre une liste de projet et ses fichiers dans une nouvelle archive",
             "mettere un elenco di progetto e i suoi file in un nuovo archivio",
@@ -398,7 +398,7 @@ const COMMANDS: [(&str, [&str; 8]); 14] = [
         "unpack ARCHIVE.eh3d DIR",
         [
             "write the files of an archive into DIR with a list project.eh3dlist (nothing is overwritten)",
-            "escribir los ficheros de un archivo en DIR con una lista project.eh3dlist (no se sobrescribe nada)",
+            "escribir los archivos de un paquete en DIR con una lista project.eh3dlist (no se sobrescribe nada)",
             "die Dateien eines Archivs mit der Liste project.eh3dlist nach DIR schreiben (nichts wird überschrieben)",
             "écrire les fichiers d'une archive dans DIR avec une liste project.eh3dlist (rien n'est écrasé)",
             "scrivere i file di un archivio in DIR con un elenco project.eh3dlist (nulla viene sovrascritto)",
@@ -466,7 +466,7 @@ const NOTES: [[&str; 3]; 8] = [
         "launcher.cfg, the recent projects and the history are in the folder of EH3D_LAUNCHER_DIR (default: the application data folder).",
     ],
     [
-        "PROJECT es un archivo (.eh3d) o una lista de proyecto (.eh3dlist).",
+        "PROJECT es un paquete (.eh3d) o una lista de proyecto (.eh3dlist).",
         "list usa --workspace, o la variable EH3D_WORKSPACE, o '..'; launch usa solo la línea 'workspace = RUTA_COMPLETA' de launcher.cfg.",
         "launcher.cfg, los proyectos recientes y el historial están en la carpeta de EH3D_LAUNCHER_DIR (por defecto: la de datos de aplicación).",
     ],
@@ -504,7 +504,7 @@ const NOTES: [[&str; 3]; 8] = [
 
 const EXIT_CODES: [&str; 8] = [
     "Exit codes: 0 done; 1 the work failed (a check not passed, a damaged project, a file that cannot be read or written); 2 wrong use of the command line.",
-    "Códigos de salida: 0 hecho; 1 el trabajo falló (una comprobación no superada, un proyecto dañado, un fichero que no se puede leer o escribir); 2 uso incorrecto de la línea de órdenes.",
+    "Códigos de salida: 0 hecho; 1 el trabajo falló (una comprobación no superada, un proyecto dañado, un archivo que no se puede leer o escribir); 2 uso incorrecto de la línea de órdenes.",
     "Exit-Codes: 0 erledigt; 1 die Arbeit schlug fehl (Prüfung nicht bestanden, beschädigtes Projekt, Datei nicht lesbar oder schreibbar); 2 falsche Benutzung der Befehlszeile.",
     "Codes de sortie : 0 terminé ; 1 le travail a échoué (contrôle non réussi, projet endommagé, fichier illisible ou impossible à écrire) ; 2 mauvaise utilisation de la ligne de commande.",
     "Codici di uscita: 0 fatto; 1 il lavoro è fallito (controllo non superato, progetto danneggiato, file non leggibile o non scrivibile); 2 uso errato della riga di comando.",
