@@ -426,3 +426,146 @@ fn the_command_line_works_on_an_archive_from_the_first_file_to_the_history() {
     assert!(ok(&["recent", "clear"]).contains("empty"));
     assert!(ok(&["recent"]).is_empty());
 }
+
+fn entry(archive: &Path, name: &str) -> Vec<u8> {
+    eh3d_project::appbranch::open_project(archive)
+        .unwrap()
+        .read_entry("manufacturing", name)
+        .unwrap()
+}
+
+fn record(archive: &Path) -> serde_json::Value {
+    serde_json::from_slice(&entry(archive, "project.json")).unwrap()
+}
+
+fn names(archive: &Path) -> Vec<String> {
+    eh3d_project::appbranch::open_project(archive)
+        .unwrap()
+        .branch("manufacturing")
+        .unwrap()
+        .files
+        .keys()
+        .cloned()
+        .collect()
+}
+
+#[test]
+fn the_job_has_the_members_of_a_project_package_and_no_other_record() {
+    let (_, archive) = made("format");
+    let r = record(&archive);
+    let mut keys: Vec<&str> = r.as_object().unwrap().keys().map(String::as_str).collect();
+    keys.sort_unstable();
+    assert_eq!(
+        keys,
+        [
+            "created",
+            "fiducials",
+            "format_version",
+            "id",
+            "layers",
+            "modified",
+            "name",
+            "notes",
+            "toolpaths",
+            "tools",
+            "units",
+            "zero_piece"
+        ]
+    );
+    assert_eq!(r["format_version"], "1.0.0");
+    assert_eq!(r["units"], "millimetres");
+    assert_eq!(r["zero_piece"], serde_json::Value::Null);
+    assert_eq!(r["id"].as_str().unwrap().as_bytes()[14], b'7');
+    assert!(r["modified"].as_str() >= r["created"].as_str());
+    assert_eq!(
+        r["layers"],
+        serde_json::json!([{"path": "layers/top.gtl", "kind": "copper", "name": "top.gtl"}])
+    );
+    assert_eq!(
+        names(&archive),
+        ["branch.json", "layers/top.gtl", "project.json"]
+    );
+    let listing = eh3d_project::appbranch::list(&archive).unwrap();
+    assert_eq!(listing.id.as_bytes()[14], b'7');
+    // saving what is there leaves the job byte for byte, so nothing made from it goes out of date
+    let before = entry(&archive, "project.json");
+    save(&archive, Allow::default()).unwrap();
+    assert_eq!(entry(&archive, "project.json"), before);
+}
+
+#[test]
+fn the_short_job_of_an_older_version_is_read_and_the_next_save_writes_the_full_one() {
+    let dir = scratch("short");
+    let archive = dir.join("old.eh3d");
+    let kit: BranchKit<'_> =
+        eh3d_project::manufacturing::kit("manufacturing", "manufacturing.json", "0.1.4");
+    let identity = Identity {
+        name: Some("Old".into()),
+        id: None,
+    };
+    kit.update(&archive, &identity, |_, copy| {
+        copy.put(
+            "project.json",
+            br#"{"name":"Old","layers":[{"path":"layers/a.drl","kind":"drill","name":"Holes","sha256":"00","note":"kept"}],"zero":{"x":1.5,"y":-2.0},"extra":7}"#.to_vec(),
+        )?;
+        copy.put("layers/a.drl", b"M48\nM30\n".to_vec())?;
+        copy.put("toolpaths/iso.nc", b"G0\n".to_vec())
+    })
+    .unwrap();
+    assert!(names(&archive).contains(&"manufacturing.json".to_string()));
+    let held = check(&archive).unwrap();
+    assert_eq!((held.files.len(), held.zero), (1, (1.5, -2.0)));
+    let (list, _, _) = open(&archive).unwrap();
+    assert_eq!(Project::load(&list).unwrap().zero, (1.5, -2.0));
+    assert!(!status(&archive).unwrap().unsaved);
+    save(&archive, Allow::default()).unwrap();
+    let r = record(&archive);
+    assert_eq!(r["format_version"], "1.0.0");
+    assert!(r.get("zero").is_none());
+    assert_eq!(
+        r["zero_piece"],
+        serde_json::json!({"x": 1.5, "y": -2.0, "z": 0.0})
+    );
+    assert_eq!(r["extra"], 7);
+    assert_eq!(
+        r["layers"],
+        serde_json::json!([{"path": "layers/a.drl", "kind": "drill", "name": "Holes", "note": "kept"}])
+    );
+    assert_eq!(
+        names(&archive),
+        [
+            "branch.json",
+            "layers/a.drl",
+            "project.json",
+            "toolpaths/iso.nc"
+        ]
+    );
+    assert_eq!(entry(&archive, "toolpaths/iso.nc"), b"G0\n");
+    let state = status(&archive).unwrap();
+    assert!(!state.archive_changed && !state.unsaved);
+}
+
+#[test]
+fn a_job_of_a_newer_major_version_is_not_written_over() {
+    let (_, archive) = made("newer");
+    let kit: BranchKit<'_> =
+        eh3d_project::manufacturing::kit("manufacturing", "manufacturing.json", "9.9.9");
+    kit.update(&archive, &Identity::default(), |_, copy| {
+        let mut r: serde_json::Value =
+            serde_json::from_slice(copy.file("project.json").unwrap()).unwrap();
+        r["format_version"] = "2.0.0".into();
+        copy.put("project.json", serde_json::to_vec(&r).unwrap())
+    })
+    .unwrap();
+    let before = fs::read(&archive).unwrap();
+    let allow = Allow {
+        changed_files: false,
+        replace_job: true,
+    };
+    let why = save(&archive, allow).unwrap_err();
+    assert!(matches!(why, Problem::NewerJob(_)), "{why:?}");
+    for l in Lang::ALL {
+        assert!(why.text(l).contains("board.eh3d"), "{}", l.code());
+    }
+    assert_eq!(fs::read(&archive).unwrap(), before);
+}

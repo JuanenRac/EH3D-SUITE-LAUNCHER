@@ -6,6 +6,7 @@ All notable changes to this project are documented here.
 
 ### Changed
 
+- **The job inside a `.eh3d` project has the format of a `.eh3dproj` project:** `manufacturing/project.json` now holds `format_version`, `id` (UUID version 7), `name`, `created`, `modified`, `units`, `zero_piece`, `layers` (`path`, `kind`, `name`), `tools`, `toolpaths`, `fiducials` and `notes`, and no `manufacturing.json` or checksum of a layer is written beside them. The shorter form of 0.1.4 is still read and is turned into the full one by the next `save`; what another program put there (members, tools, tool paths, files) is kept, `modified` moves only when something of the job changes, and a job of a newer major version is not written over. A new project gets a UUID version 7.
 - **One word for one thing in the translations:** Spanish says "archivo" (it said "fichero" in places). The term the suite already used most was taken; no native speaker reviewed it.
 - **The tests also run as the 32-bit Windows release is built** (CI job `release-32bit`): the release profile with the overflow checks on, for `i686-pc-windows-msvc`, so that an integer that overflows or a size that does not fit in 32 bits fails the build.
 
