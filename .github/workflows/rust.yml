@@ -64,3 +64,28 @@ jobs:
           git -C "$RUNNER_TEMP/notices" fetch -q --depth 1 https://github.com/JuanenRac/EH3D-COMMON.git ea71ffba79e0b9f37b1d6c80e992df662332eb8a
           git -C "$RUNNER_TEMP/notices" checkout -q FETCH_HEAD
           python3 -I "$RUNNER_TEMP/notices/tools/third_party_notices.py" --output docs/THIRD_PARTY_NOTICES --check
+
+  release-32bit:
+    name: Release profile, overflow checks, Windows 32 bits
+    # what the 32-bit package is built with, tested: `usize` is 32 bits here and an integer that overflows is a panic
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      # the tests need neither the link-time optimisation nor one code unit: without them the job is much shorter
+      CARGO_PROFILE_RELEASE_CHECKED_LTO: "false"
+      CARGO_PROFILE_RELEASE_CHECKED_CODEGEN_UNITS: "16"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check out EH3D-COMMON beside this repository
+        shell: bash
+        env:
+          SIBLING_REFS: "EH3D-COMMON=v0.5.0"
+        run: git -c advice.detachedHead=false clone --quiet --depth 1 --branch "${SIBLING_REFS#EH3D-COMMON=}" "https://github.com/${GITHUB_REPOSITORY_OWNER}/EH3D-COMMON.git" ../EH3D-COMMON
+      - name: Rust toolchain
+        shell: bash
+        run: rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)" --profile minimal --target i686-pc-windows-msvc
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Tests of the 32-bit release profile
+        run: cargo test --no-fail-fast --profile release-checked --target i686-pc-windows-msvc --all-targets --features gui
