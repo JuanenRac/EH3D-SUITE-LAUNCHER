@@ -810,6 +810,7 @@ version = "0.1.4"
 dependencies = [
  "eframe",
  "eh3d-project",
+ "getrandom 0.4.3",
  "png",
  "serde_json",
  "sha2 0.11.0",

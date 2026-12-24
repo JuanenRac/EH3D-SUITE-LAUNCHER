@@ -10,24 +10,32 @@
 //!
 //! The archive is also a project of its own (`create`, `open`, `save`, `add_file`, `remove_file`): its files are worked on in the folder `NAME_files` beside it, which remembers from
 //! which state of the branch `manufacturing/` it was written, and saving writes the folder back into that branch only. A job that another program changed since is not written over.
+//!
+//! `manufacturing/project.json` is the one of the `.eh3dproj` 1.0.0 package (EH3D-SPEC, branch `manufacturing`). The shorter object that 0.1.4 wrote (`name`, `layers`, `zero`, with a
+//! program record `manufacturing.json`) is still read, and is turned into the full one by the next save. Members and files this program does not know are kept.
 
 use crate::lang::{fill, Lang, Msg};
 use crate::project::{self, Kind, Project};
 use eh3d_project::appbranch::{self, Identity};
 use eh3d_project::manufacturing::{self as suite, SOURCE_BRANCH};
+use eh3d_project::{BranchUpdate, SaveOptions, Writer};
 use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::fs;
 use std::io::Write;
 use std::path::{Component, Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
 
-/// The branch of this program inside the project: the job, as the other programs read it.
-const KIT: appbranch::BranchKit<'static> = suite::kit(
-    SOURCE_BRANCH,
-    "manufacturing.json",
-    env!("CARGO_PKG_VERSION"),
-);
+/// The program record that 0.1.4 put beside `project.json`; the format of the job has none, so it is only read.
+const OLD_RECORD: &str = "manufacturing.json";
+
+/// The branch of this program inside the project: the job, as the other programs read it. It is read with this; it is written by `write_job`, which adds no program record.
+const KIT: appbranch::BranchKit<'static> =
+    suite::kit(SOURCE_BRANCH, OLD_RECORD, env!("CARGO_PKG_VERSION"));
+
+/// The version of the job format this program writes.
+const JOB_FORMAT_VERSION: &str = "1.0.0";
 
 /// The most files a project holds (what the programs that read the job accept).
 pub const MAX_FILES: usize = suite::MAX_JOB_FILES;
@@ -102,29 +110,288 @@ pub fn pack(list: &Path, out: &Path) -> Result<(usize, Vec<String>), String> {
         ));
     }
     let (records, files) = collect(&project, root, &Map::new())?;
-    let record = serde_json::to_vec_pretty(&json!({
-        "name": project.name,
-        "layers": records,
-        "zero": {"x": project.zero.0, "y": project.zero.1},
-    }))
-    .map_err(failed)?;
-    let identity = Identity {
-        name: Some(project.name.clone()),
-        id: None,
-    };
-    let (_, notices) = KIT
-        .update(out, &identity, |_, copy| {
-            copy.put("project.json", record)?;
-            for (rel, bytes) in files {
-                copy.put(&rel, bytes)?;
-            }
-            Ok(())
-        })
-        .map_err(failed)?;
-    Ok((
-        project.layers.len(),
-        notices.iter().map(ToString::to_string).collect(),
+    let mut record = job_record(
+        None,
+        &project.name,
+        project.zero,
+        records,
+        SystemTime::now(),
+    )?;
+    set_modified(&mut record, SystemTime::now());
+    let record = record_bytes(&record)?;
+    let identity = new_identity(&project.name)?;
+    let notices = write_job(out, &identity, |branch| {
+        branch.insert("project.json".to_string(), record);
+        branch.extend(files);
+    })?;
+    Ok((project.layers.len(), notices))
+}
+
+/// The identity of a project that is being created: its name and a UUID of version 7.
+fn new_identity(name: &str) -> Result<Identity, String> {
+    Ok(Identity {
+        name: Some(name.to_string()),
+        id: Some(uuid7(SystemTime::now())?),
+    })
+}
+
+/// A UUID of version 7 (RFC 9562), lower-case and hyphenated.
+fn uuid7(now: SystemTime) -> Result<String, String> {
+    let mut b = [0u8; 16];
+    getrandom::fill(&mut b).map_err(|_| "the system gave no random bytes".to_string())?;
+    let millis = now.duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis()) as u64;
+    b[..6].copy_from_slice(&millis.to_be_bytes()[2..]);
+    b[6] = (b[6] & 0x0f) | 0x70;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    let hex: String = b.iter().map(|x| format!("{x:02x}")).collect();
+    Ok(format!(
+        "{}-{}-{}-{}-{}",
+        &hex[0..8],
+        &hex[8..12],
+        &hex[12..16],
+        &hex[16..20],
+        &hex[20..]
     ))
+}
+
+fn is_uuid(text: &str) -> bool {
+    text.len() == 36
+        && text.bytes().enumerate().all(|(i, c)| match i {
+            8 | 13 | 18 | 23 => c == b'-',
+            _ => c.is_ascii_hexdigit(),
+        })
+}
+
+/// The days from 1970-01-01 to a date of the proleptic Gregorian calendar.
+fn days_from_civil(year: i64, month: i64, day: i64) -> i64 {
+    let y = if month <= 2 { year - 1 } else { year };
+    let era = y.div_euclid(400);
+    let yoe = y - era * 400;
+    let doy = (153 * ((month + 9) % 12) + 2) / 5 + day - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146_097 + doe - 719_468
+}
+
+/// `time` as an RFC 3339 text in UTC, to the second.
+fn rfc3339(time: SystemTime) -> String {
+    let secs = time.duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs()) as i64;
+    let (days, rest) = (secs.div_euclid(86_400), secs.rem_euclid(86_400));
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = yoe + era * 400 + i64::from(month <= 2);
+    format!(
+        "{year:04}-{month:02}-{day:02}T{:02}:{:02}:{:02}Z",
+        rest / 3600,
+        rest / 60 % 60,
+        rest % 60
+    )
+}
+
+/// The moment an RFC 3339 text names, as seconds since 1970 and nanoseconds; `None` when the text is not one.
+fn parse_rfc3339(text: &str) -> Option<(i64, u32)> {
+    let b = text.as_bytes();
+    if !text.is_ascii() || b.len() < 20 {
+        return None;
+    }
+    let number = |from: usize, to: usize| -> Option<i64> {
+        let part = &text[from..to];
+        part.bytes()
+            .all(|c| c.is_ascii_digit())
+            .then(|| part.parse().ok())?
+    };
+    if b[4] != b'-' || b[7] != b'-' || !matches!(b[10], b'T' | b't' | b' ') {
+        return None;
+    }
+    if b[13] != b':' || b[16] != b':' {
+        return None;
+    }
+    let (year, month, day) = (number(0, 4)?, number(5, 7)?, number(8, 10)?);
+    let (hour, minute, second) = (number(11, 13)?, number(14, 16)?, number(17, 19)?);
+    let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+    let last = match month {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 => 28 + i64::from(leap),
+        _ => return None,
+    };
+    if day < 1 || day > last || hour > 23 || minute > 59 || second > 60 {
+        return None;
+    }
+    let mut at = 19;
+    let mut nanos = 0u32;
+    if b[at] == b'.' {
+        at += 1;
+        let start = at;
+        let mut scale = 100_000_000u32;
+        while at < b.len() && b[at].is_ascii_digit() {
+            nanos += u32::from(b[at] - b'0') * scale;
+            scale /= 10;
+            at += 1;
+        }
+        if at == start {
+            return None;
+        }
+    }
+    let offset = match b.get(at)? {
+        b'Z' | b'z' if at + 1 == b.len() => 0,
+        sign @ (b'+' | b'-') if at + 6 == b.len() && b[at + 3] == b':' => {
+            let (h, m) = (number(at + 1, at + 3)?, number(at + 4, at + 6)?);
+            if h > 23 || m > 59 {
+                return None;
+            }
+            (h * 3600 + m * 60) * if *sign == b'+' { 1 } else { -1 }
+        }
+        _ => return None,
+    };
+    let secs = days_from_civil(year, month, day) * 86_400 + hour * 3600 + minute * 60 + second;
+    Some((secs - offset, nanos))
+}
+
+/// The major of the format version a job declares, when it declares one that can be read.
+fn job_major(record: &Value) -> Option<u64> {
+    let text = record.get("format_version")?.as_str()?;
+    text.split('.').next()?.parse().ok()
+}
+
+/// `manufacturing/project.json` for a job with this name, work zero and layers, starting from what the archive says (`old`): everything else it holds is kept, and what it
+/// lacks or holds in a form nothing can read (no version, no identifier, no time) is filled in. `modified` is kept when it can be; `set_modified` moves it.
+fn job_record(
+    old: Option<&Value>,
+    name: &str,
+    zero: (f64, f64),
+    layers: Vec<Value>,
+    now: SystemTime,
+) -> Result<Map<String, Value>, String> {
+    let mut record = old.and_then(Value::as_object).cloned().unwrap_or_default();
+    // the member of the short form
+    record.remove("zero");
+    if !record
+        .get("format_version")
+        .and_then(Value::as_str)
+        .is_some_and(|v| {
+            let parts: Vec<&str> = v.split('.').collect();
+            parts.len() == 3 && parts[0] == "1" && parts.iter().all(|p| p.parse::<u64>().is_ok())
+        })
+    {
+        record.insert("format_version".into(), JOB_FORMAT_VERSION.into());
+    }
+    if !record
+        .get("id")
+        .and_then(Value::as_str)
+        .is_some_and(is_uuid)
+    {
+        record.insert("id".into(), uuid7(now)?.into());
+    }
+    let time = |record: &Map<String, Value>, key: &str| {
+        record
+            .get(key)
+            .and_then(Value::as_str)
+            .and_then(parse_rfc3339)
+    };
+    let created = match time(&record, "created") {
+        Some(t) => t,
+        None => {
+            record.insert("created".into(), rfc3339(now).into());
+            parse_rfc3339(&rfc3339(now)).unwrap_or_default()
+        }
+    };
+    if time(&record, "modified").is_none_or(|m| m < created) {
+        record.remove("modified");
+    }
+    record
+        .entry("units")
+        .or_insert_with(|| "millimetres".into());
+    let mut point = record.get("zero_piece").and_then(Value::as_object).cloned();
+    // a work zero that was never set stays unset: the list writes the origin for it
+    if point.is_some() || zero != (0.0, 0.0) {
+        let point = point.get_or_insert_with(Map::new);
+        point.insert("x".into(), zero.0.into());
+        point.insert("y".into(), zero.1.into());
+        point.entry("z").or_insert_with(|| 0.0.into());
+    }
+    record.insert(
+        "zero_piece".into(),
+        point.map_or(Value::Null, Value::Object),
+    );
+    record.insert("name".into(), name.into());
+    record.insert("layers".into(), layers.into());
+    for list in ["tools", "toolpaths", "fiducials"] {
+        record.entry(list).or_insert_with(|| json!([]));
+    }
+    record.entry("notes").or_insert(Value::Null);
+    Ok(record)
+}
+
+/// Says that the job changed `now`; `modified` is never before `created`.
+fn set_modified(record: &mut Map<String, Value>, now: SystemTime) {
+    let now = rfc3339(now);
+    let created = record.get("created").and_then(Value::as_str);
+    let later = match created {
+        Some(c) if parse_rfc3339(c) > parse_rfc3339(&now) => c.to_string(),
+        _ => now,
+    };
+    record.insert("modified".into(), later.into());
+}
+
+fn record_bytes(record: &Map<String, Value>) -> Result<Vec<u8>, String> {
+    serde_json::to_vec_pretty(record).map_err(failed)
+}
+
+/// Writes the branch `manufacturing/` of the project at `path` (made with `identity` when it is not there): `change` gets the files it holds and leaves the ones it has to hold.
+/// Unlike `BranchKit::update` it adds no program record; the one of 0.1.4 is taken out. Everything else of the branch record and of the project stays. Returns what a person should
+/// be told.
+fn write_job(
+    path: &Path,
+    identity: &Identity,
+    change: impl FnOnce(&mut BTreeMap<String, Vec<u8>>),
+) -> Result<Vec<String>, String> {
+    let mut project = appbranch::open_or_create(path, identity).map_err(failed)?;
+    // loading refuses a branch of another format or without a readable record
+    let mut files = KIT.load(&mut project).map_err(failed)?.files().clone();
+    let empty_record = files
+        .get(OLD_RECORD)
+        .and_then(|b| serde_json::from_slice::<Value>(b).ok())
+        .is_some_and(|v| v == json!({"schema": 1}));
+    if empty_record {
+        files.remove(OLD_RECORD);
+    }
+    let had: Vec<String> = files.keys().cloned().collect();
+    change(&mut files);
+    let record = project.branch(SOURCE_BRANCH).and_then(|b| b.record.clone());
+    let mut notices = Vec::new();
+    if project.record().signature.is_some() {
+        notices.push(appbranch::Notice::ProjectSignatureRemoved.to_string());
+    }
+    let mut update = BranchUpdate::new(SOURCE_BRANCH, suite::FORMAT, env!("CARGO_PKG_VERSION"));
+    if let Some(record) = record {
+        if record.signature.is_some() {
+            notices.push(appbranch::Notice::BranchSignatureRemoved.to_string());
+        }
+        update.extra = record.extra;
+        update.depends = record.depends;
+        // a reference that lost its last file goes, as the branch of another program
+        update.depends.retain_mut(|dep| {
+            let used = !dep.uses.is_empty();
+            dep.uses
+                .retain(|u| files.contains_key(u) || !had.contains(u));
+            !(used && dep.uses.is_empty()) && project.branch(&dep.branch).is_some()
+        });
+    }
+    update.entries = files;
+    project
+        .save_branch(
+            &Writer::for_app(SOURCE_BRANCH),
+            update,
+            &SaveOptions::default(),
+        )
+        .map_err(failed)?;
+    Ok(notices)
 }
 
 /// The records of the job for the files of `project` (read from `root`) and their bytes. `old` holds what the archive already says of a file (by its name in the job), which is kept.
@@ -162,7 +429,8 @@ fn collect(project: &Project, root: &Path, old: &Map<String, Value>) -> Result<C
         record
             .entry("name")
             .or_insert_with(|| Value::from(l.path.rsplit('/').next().unwrap_or(&l.path)));
-        record.insert("sha256".into(), Value::from(l.sha256.clone()));
+        // 0.1.4 wrote a checksum here; the integrity record of the project is the one that holds them
+        record.remove("sha256");
         records.push(Value::Object(record));
         files.push((rel, bytes));
     }
@@ -357,9 +625,15 @@ fn read_archive(archive: &Path) -> Result<(Vec<suite::JobFile>, Value), String> 
 }
 
 fn zero_of(record: &Value) -> (f64, f64) {
+    // `zero` is what the short form of 0.1.4 wrote
+    let member = if record.get("zero_piece").is_some() {
+        "zero_piece"
+    } else {
+        "zero"
+    };
     let coordinate = |key: &str| {
         record
-            .pointer(&format!("/zero/{key}"))
+            .pointer(&format!("/{member}/{key}"))
             .and_then(Value::as_f64)
             .filter(|v| v.is_finite())
             .unwrap_or(0.0)
@@ -427,18 +701,13 @@ pub fn create(archive: &Path, name: &str) -> Result<PathBuf, String> {
             ));
         }
     }
-    let record = serde_json::to_vec_pretty(
-        &json!({"name": project.name, "layers": [], "zero": {"x": 0.0, "y": 0.0}}),
-    )
-    .map_err(failed)?;
-    let identity = Identity {
-        name: Some(project.name.clone()),
-        id: None,
-    };
-    KIT.update(archive, &identity, |_, copy| {
-        copy.put("project.json", record)
-    })
-    .map_err(failed)?;
+    let now = SystemTime::now();
+    let mut record = job_record(None, &project.name, (0.0, 0.0), Vec::new(), now)?;
+    set_modified(&mut record, now);
+    let record = record_bytes(&record)?;
+    write_job(archive, &new_identity(&project.name)?, |branch| {
+        branch.insert("project.json".to_string(), record);
+    })?;
     let (list, _, _) = open(archive)?;
     Ok(list)
 }
@@ -526,6 +795,8 @@ pub enum Problem {
     ArchiveChanged(PathBuf),
     /// Files of the folder are changed, missing or without a checksum.
     Files(Vec<String>),
+    /// The job of the archive is of a format of a newer major version, which is not written over.
+    NewerJob(PathBuf),
     /// Anything else, in the words of the library.
     Other(String),
 }
@@ -539,6 +810,9 @@ impl Problem {
                 &[&archive.display().to_string()],
             ),
             Problem::Files(files) => fill(Msg::FilesChanged.tr(lang), &[&files.join("; ")]),
+            Problem::NewerJob(archive) => {
+                fill(Msg::NewerJob.tr(lang), &[&archive.display().to_string()])
+            }
             Problem::Other(why) => why.clone(),
         }
     }
@@ -617,6 +891,9 @@ fn save_locked(archive: &Path, list: &Path, allow: Allow) -> Result<Saved, Probl
         return Err(Problem::Files(refused));
     }
     let (_, record) = read_archive(archive)?;
+    if job_major(&record).is_some_and(|major| major > 1) {
+        return Err(Problem::NewerJob(archive.to_path_buf()));
+    }
     let old: Map<String, Value> = record
         .get("layers")
         .and_then(Value::as_array)
@@ -628,38 +905,36 @@ fn save_locked(archive: &Path, list: &Path, allow: Allow) -> Result<Saved, Probl
         })
         .unwrap_or_default();
     let (records, files) = collect(&project, &dir, &old)?;
-    let mut new = record.as_object().cloned().unwrap_or_default();
-    new.insert("name".into(), Value::from(project.name.clone()));
-    new.insert("layers".into(), Value::from(records));
-    new.insert(
-        "zero".into(),
-        json!({"x": project.zero.0, "y": project.zero.1}),
-    );
-    let bytes = serde_json::to_vec_pretty(&new).map_err(failed)?;
+    let now = SystemTime::now();
+    // an archive that has no job yet gives only the name of the project, which is not a job to start from
+    let there = record.get("layers").is_some().then_some(&record);
+    let mut new = job_record(there, &project.name, project.zero, records, now)?;
+    let same_files = {
+        let (job, _) = read_archive(archive)?;
+        job.len() == files.len()
+            && files
+                .iter()
+                .all(|(rel, bytes)| job.iter().any(|f| f.rel == *rel && f.bytes == *bytes))
+    };
+    // `modified` moves only when something of the job does: saving what is there changes nothing
+    if !same_files
+        || !new.contains_key("modified")
+        || there.and_then(Value::as_object) != Some(&new)
+    {
+        set_modified(&mut new, now);
+    }
+    let bytes = record_bytes(&new)?;
     let count = project.layers.len();
-    let (_, notices) = KIT
-        .update(archive, &Identity::default(), |_, copy| {
-            let gone: Vec<String> = copy
-                .files()
-                .keys()
-                .filter(|n| n.starts_with("layers/") && !files.iter().any(|(r, _)| r == *n))
-                .cloned()
-                .collect();
-            for name in &gone {
-                copy.remove(name);
-            }
-            copy.put("project.json", bytes)?;
-            for (rel, content) in files {
-                copy.put(&rel, content)?;
-            }
-            Ok(())
-        })
-        .map_err(failed)?;
+    let notes = write_job(archive, &Identity::default(), |branch| {
+        branch.retain(|n, _| !n.starts_with("layers/") || files.iter().any(|(r, _)| r == n));
+        branch.insert("project.json".to_string(), bytes);
+        branch.extend(files);
+    })?;
     project.save(list)?;
     write_mark(&dir, archive, &branch_hash(archive)?)?;
     Ok(Saved {
         files: count,
-        notes: notices.iter().map(ToString::to_string).collect(),
+        notes,
     })
 }
 
@@ -783,6 +1058,76 @@ pub fn remove_file(archive: &Path, layer: &str) -> Result<Saved, Problem> {
 mod tests {
     use super::*;
     use crate::project::kind_of_path;
+    use std::time::Duration;
+
+    #[test]
+    fn a_time_is_written_and_read_back_as_rfc_3339() {
+        let at = |secs| UNIX_EPOCH + Duration::from_secs(secs);
+        for (secs, text) in [
+            (0, "1970-01-01T00:00:00Z"),
+            (951_827_696, "2000-02-29T12:34:56Z"),
+            (4_102_444_799, "2099-12-31T23:59:59Z"),
+        ] {
+            assert_eq!(rfc3339(at(secs)), text);
+            assert_eq!(parse_rfc3339(text), Some((secs as i64, 0)));
+        }
+        assert_eq!(
+            parse_rfc3339("1970-01-01T01:00:00.5+01:00"),
+            Some((0, 500_000_000))
+        );
+        for bad in [
+            "",
+            "yesterday",
+            "2001-02-29T00:00:00Z",
+            "2000-01-01T00:00:00",
+            "2000-01-01T24:00:00Z",
+            "2000-01-01T00:00:00.Z",
+            "2000-01-01T00:00:00+0100",
+        ] {
+            assert_eq!(parse_rfc3339(bad), None, "{bad}");
+        }
+    }
+
+    #[test]
+    fn a_new_identifier_is_a_uuid_of_version_7() {
+        let now = UNIX_EPOCH + Duration::from_millis(0x0123_4567_89ab);
+        let id = uuid7(now).unwrap();
+        assert!(is_uuid(&id), "{id}");
+        assert!(id.starts_with("01234567-89ab-7"), "{id}");
+        assert!("89ab".contains(&id[19..20]), "{id}");
+        assert_ne!(id, uuid7(now).unwrap());
+    }
+
+    #[test]
+    fn a_job_record_keeps_what_it_holds_and_fills_what_it_lacks() {
+        let now = UNIX_EPOCH + Duration::from_secs(1000);
+        let old = json!({"format_version": "1.3.0", "id": "00dc6acf-ac00-4000-8000-000000000002", "created": "2090-01-01T00:00:00Z",
+            "modified": "2091-01-01T00:00:00Z", "units": "inches", "zero_piece": {"x": 1.0, "y": 2.0, "z": 3.0},
+            "tools": [{"id": "a", "name": "A"}], "notes": "n", "other": 1});
+        let mut new = job_record(Some(&old), "N", (4.0, 5.0), Vec::new(), now).unwrap();
+        for key in [
+            "format_version",
+            "id",
+            "created",
+            "modified",
+            "units",
+            "tools",
+            "notes",
+            "other",
+        ] {
+            assert_eq!(new[key], old[key], "{key}");
+        }
+        assert_eq!(new["zero_piece"], json!({"x": 4.0, "y": 5.0, "z": 3.0}));
+        // the clock is behind the one that made it: `modified` is not put before `created`
+        set_modified(&mut new, now);
+        assert_eq!(new["modified"], old["created"]);
+        let none = job_record(None, "N", (0.0, 0.0), Vec::new(), now).unwrap();
+        assert_eq!(none["zero_piece"], Value::Null);
+        assert_eq!(none["units"], "millimetres");
+        assert_eq!(none["format_version"], "1.0.0");
+        assert_eq!(none["created"], "1970-01-01T00:16:40Z");
+        assert!(!none.contains_key("modified"));
+    }
 
     #[test]
     fn the_names_that_leave_the_folder_are_refused() {

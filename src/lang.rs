@@ -154,6 +154,7 @@ pub enum Msg {
     Saved,
     ArchiveChanged,
     FilesChanged,
+    NewerJob,
     Unsaved,
     InSync,
     Damaged,
@@ -172,7 +173,7 @@ pub enum Msg {
 }
 
 impl Msg {
-    pub const ALL: [Msg; 76] = [
+    pub const ALL: [Msg; 77] = [
         Msg::NewProject,
         Msg::OpenProject,
         Msg::Refresh,
@@ -234,6 +235,7 @@ impl Msg {
         Msg::Saved,
         Msg::ArchiveChanged,
         Msg::FilesChanged,
+        Msg::NewerJob,
         Msg::Unsaved,
         Msg::InSync,
         Msg::Damaged,
@@ -863,6 +865,16 @@ impl Msg {
                 "何も書き込んでいません。フォルダ内に変更または欠落したファイルがあります：{0}",
                 "未写入任何内容；文件夹中有文件已更改或缺失：{0}",
                 "Nada foi escrito; há ficheiros da pasta alterados ou em falta: {0}",
+            ],
+            Msg::NewerJob => [
+                "{0}: the job in the archive has a newer format than this program writes; nothing was written",
+                "{0}: el trabajo del paquete tiene un formato más nuevo que el que escribe este programa; no se ha escrito nada",
+                "{0}: Der Auftrag im Archiv hat ein neueres Format, als dieses Programm schreibt; nichts wurde geschrieben",
+                "{0} : le travail de l'archive a un format plus récent que celui qu'écrit ce programme ; rien n'a été écrit",
+                "{0}: il lavoro nell'archivio ha un formato più recente di quello che questo programma scrive; non è stato scritto nulla",
+                "{0}：アーカイブのジョブは、このプログラムが書き込む形式より新しい形式です。何も書き込んでいません",
+                "{0}：压缩包中作业的格式比本程序写入的格式新；未写入任何内容",
+                "{0}: o trabalho do arquivo tem um formato mais recente do que o que este programa escreve; nada foi escrito",
             ],
             Msg::Unsaved => [
                 "The folder has changes that are not in {0} yet",
