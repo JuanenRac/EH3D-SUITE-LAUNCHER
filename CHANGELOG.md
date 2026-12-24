@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- The workflows build against the newest released versions of the sibling libraries of the suite.
+
 ### Changed
 
 - **The job inside a `.eh3d` project has the format of a `.eh3dproj` project:** `manufacturing/project.json` now holds `format_version`, `id` (UUID version 7), `name`, `created`, `modified`, `units`, `zero_piece`, `layers` (`path`, `kind`, `name`), `tools`, `toolpaths`, `fiducials` and `notes`, and no `manufacturing.json` or checksum of a layer is written beside them. The shorter form of 0.1.4 is still read and is turned into the full one by the next `save`; what another program put there (members, tools, tool paths, files) is kept, `modified` moves only when something of the job changes, and a job of a newer major version is not written over. A new project gets a UUID version 7.
