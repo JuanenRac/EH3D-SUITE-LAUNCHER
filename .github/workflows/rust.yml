@@ -37,7 +37,7 @@ jobs:
       - name: Check out EH3D-COMMON beside this repository
         shell: bash
         env:
-          SIBLING_REFS: "EH3D-COMMON=v0.5.2"
+          SIBLING_REFS: "EH3D-COMMON=v0.5.3"
         run: git -c advice.detachedHead=false clone --quiet --depth 1 --branch "${SIBLING_REFS#EH3D-COMMON=}" "https://github.com/${GITHUB_REPOSITORY_OWNER}/EH3D-COMMON.git" ../EH3D-COMMON
       - name: Rust toolchain
         shell: bash
@@ -81,7 +81,7 @@ jobs:
       - name: Check out EH3D-COMMON beside this repository
         shell: bash
         env:
-          SIBLING_REFS: "EH3D-COMMON=v0.5.2"
+          SIBLING_REFS: "EH3D-COMMON=v0.5.3"
         run: git -c advice.detachedHead=false clone --quiet --depth 1 --branch "${SIBLING_REFS#EH3D-COMMON=}" "https://github.com/${GITHUB_REPOSITORY_OWNER}/EH3D-COMMON.git" ../EH3D-COMMON
       - name: Rust toolchain
         shell: bash
