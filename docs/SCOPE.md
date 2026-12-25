@@ -13,6 +13,7 @@ The hub of the suite: every repository says what it is in its `eh3d.project.json
 * Starts a program and, when it crashes, starts it again up to a set number of times with a wait that doubles and stops growing at thirty seconds; a program that ends well, ends by a signal or refuses its arguments is not started again.
 * Writes and saves the archive project (only its branch `manufacturing/`), never over a job another program changed unless asked.
 * Writes and reads the project file with the name, the files of the job with their kind and SHA-256 and the work zero, refuses a path that leaves the project and migrates the first format.
+* When the check is turned on (off by default), shows the published versions and installs a release after checking its signed record; lists and starts what it installed.
 * Keeps the last ten projects, without repeats, and notices a changed or missing file of a project when it verifies.
 * Reads manifests and lists only within a size limit, and shows all of this in a window (built with `--features gui`) in eight languages.
 
@@ -20,7 +21,8 @@ The hub of the suite: every repository says what it is in its `eh3d.project.json
 
 * No decision about a machine: starting a program does not move anything, and the limits, the interlocks and the emergency stop belong to the machine (see below).
 * No discovery of the machines of the workshop on the network yet (see `NOT_YET.md`).
-* No updating of the suite: that belongs to the updater.
+* No update by itself: the check of the published versions and every installation are asked for by a person; the server and its nodes are updated by the updater of the suite.
+* No installer is run and no installed file is replaced.
 * No change of the other branches of an archive: they belong to the programs that wrote them.
 * No claim that anything was proven on a workshop machine: the evidence of every capability is `simulator` or `host-test`.
 

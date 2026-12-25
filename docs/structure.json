@@ -106,6 +106,19 @@
           }
         },
         {
+          "name": "install.rs",
+          "desc": {
+            "en": "the programs installed from the releases, one folder per version",
+            "es": "los programas instalados desde las versiones publicadas, una carpeta por versión",
+            "de": "die aus den Veröffentlichungen installierten Programme, ein Ordner je Version",
+            "fr": "les programmes installés à partir des versions publiées, un dossier par version",
+            "it": "i programmi installati dalle versioni pubblicate, una cartella per versione",
+            "ja": "公開版からインストールしたプログラム（バージョンごとに1フォルダ）",
+            "zh": "从发布版本安装的程序，每个版本一个文件夹",
+            "pt": "os programas instalados a partir das versões publicadas, uma pasta por versão"
+          }
+        },
+        {
           "name": "lang.rs",
           "desc": {
             "en": "the words of the window in the eight languages",
@@ -210,6 +223,19 @@
           }
         },
         {
+          "name": "releases.rs",
+          "desc": {
+            "en": "the published versions, checked against the signed record of a release",
+            "es": "las versiones publicadas, comprobadas con el registro firmado de cada versión",
+            "de": "die veröffentlichten Versionen, geprüft mit dem signierten Verzeichnis",
+            "fr": "les versions publiées, vérifiées avec le registre signé",
+            "it": "le versioni pubblicate, controllate con il registro firmato",
+            "ja": "公開バージョン（署名付き記録と照合）",
+            "zh": "已发布版本，按签名记录校验",
+            "pt": "as versões publicadas, verificadas com o registo assinado"
+          }
+        },
+        {
           "name": "settings.rs",
           "desc": {
             "en": "the settings of launcher.cfg: language, restarts and window size",
@@ -233,6 +259,32 @@
             "ja": "ウィンドウの画像モード（--shot）：画面なしで読み取り・検証される引数",
             "zh": "窗口的截图模式（--shot）：无需屏幕即可读取和检查其参数",
             "pt": "o modo de captura da janela (--shot): os seus argumentos, lidos e verificados sem ecrã"
+          }
+        },
+        {
+          "name": "sshsig.rs",
+          "desc": {
+            "en": "the check of the OpenSSH signature of the release key",
+            "es": "la comprobación de la firma OpenSSH de la clave de las versiones",
+            "de": "die Prüfung der OpenSSH-Signatur des Veröffentlichungsschlüssels",
+            "fr": "la vérification de la signature OpenSSH de la clé des versions",
+            "it": "il controllo della firma OpenSSH della chiave delle versioni",
+            "ja": "リリース鍵の OpenSSH 署名の検証",
+            "zh": "校验发布密钥的 OpenSSH 签名",
+            "pt": "a verificação da assinatura OpenSSH da chave das versões"
+          }
+        },
+        {
+          "name": "store.rs",
+          "desc": {
+            "en": "the part of the window about published versions and installed programs",
+            "es": "la parte de la ventana sobre versiones publicadas y programas instalados",
+            "de": "der Teil des Fensters zu veröffentlichten Versionen und installierten Programmen",
+            "fr": "la partie de la fenêtre sur les versions publiées et les programmes installés",
+            "it": "la parte della finestra su versioni pubblicate e programmi installati",
+            "ja": "ウィンドウの公開バージョンとインストール済みプログラムの部分",
+            "zh": "窗口中关于已发布版本和已安装程序的部分",
+            "pt": "a parte da janela sobre versões publicadas e programas instalados"
           }
         },
         {
@@ -279,6 +331,19 @@
             "ja": "アーカイブのプロジェクト、履歴、コマンドラインのテスト",
             "zh": "压缩包项目、历史记录和命令行的测试",
             "pt": "testes do projeto em arquivo, do histórico e da linha de comandos"
+          }
+        },
+        {
+          "name": "releases.rs",
+          "desc": {
+            "en": "tests of the published versions and the installation, against a server of this computer",
+            "es": "pruebas de las versiones publicadas y la instalación, contra un servidor de este ordenador",
+            "de": "Tests der veröffentlichten Versionen und der Installation gegen einen Server dieses Rechners",
+            "fr": "tests des versions publiées et de l'installation, contre un serveur de cet ordinateur",
+            "it": "test delle versioni pubblicate e dell'installazione, contro un server di questo computer",
+            "ja": "公開バージョンとインストールのテスト（このPC上のサーバーを使用）",
+            "zh": "已发布版本和安装的测试（使用本机服务器）",
+            "pt": "testes das versões publicadas e da instalação, contra um servidor deste computador"
           }
         },
         {

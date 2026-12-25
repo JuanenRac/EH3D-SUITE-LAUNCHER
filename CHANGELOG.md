@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **The published versions of the programs** (`updates`, and a section of the window): which programs have a new release and which are not installed. The check over the network is off by default; `check_updates = on` in `launcher.cfg` turns it on (the window also has a box for the session).
+- **Installation from the releases** (`install NAME --yes`, or the Install button and its question): only with the signed record of the release (`eh3d-release.json` and `eh3d-release.json.sig`, the key and the format EH3D-BUNGARD-GUI checks) and the size and SHA-256 it gives; anything missing or different installs nothing, and file names with folders are refused. Each version goes into its own folder (`install_dir`, by default the folder `apps` of the launcher); no installer is run and no file is replaced.
+- **Installed programs** (`installed`, and a section of the window): they are listed and started; `launch NAME` starts the newest installed one when the workspace has none built.
+
 ## [0.1.6] - Stricter reading of .eh3d project files
 
 **No macOS binaries in this release:** GitHub does not assign macOS machines at present. They come back when it does.

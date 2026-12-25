@@ -1,0 +1,285 @@
+// =============================================================================
+// EH3D-SUITE-LAUNCHER - src/install.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
+//! The programs installed from the releases. Each version has a folder of its own, `<install folder>/<repository>/<version>`, so installing never writes over a file and
+//! never replaces anything. Installing only unpacks a package that agrees with the signed record of its release (`releases`): nothing of it is run, there is no installer.
+//! The caller asks the person first.
+
+use std::fs;
+use std::io::Read;
+use std::path::{Component, Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+
+use crate::releases::{
+    self, find_app, is_version, package_stem, App, Channel, Failure, Published, APPS,
+};
+
+/// The most files and the most bytes a package may unpack to.
+pub const MAX_ENTRIES: usize = 2_000;
+pub const MAX_UNPACKED_BYTES: u64 = 1024 * 1024 * 1024;
+
+/// One installed version of a program.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Installed {
+    pub repo: String,
+    pub version: String,
+    pub dir: PathBuf,
+    /// The program a person starts.
+    pub exe: PathBuf,
+}
+
+fn exe_name(app: &App) -> String {
+    format!("{}{}", app.program, std::env::consts::EXE_SUFFIX)
+}
+
+/// Where a version of a program is installed.
+pub fn version_dir(root: &Path, app: &App, version: &str) -> PathBuf {
+    root.join(app.repo).join(version)
+}
+
+/// The installed versions, by repository and with the newest version first. A folder with no program in it is not an installed version.
+pub fn installed(root: &Path) -> Vec<Installed> {
+    let mut out = Vec::new();
+    // a relative folder would let the current directory choose what is started
+    if !root.is_absolute() {
+        return out;
+    }
+    for app in APPS {
+        let Ok(entries) = fs::read_dir(root.join(app.repo)) else {
+            continue;
+        };
+        let mut versions: Vec<Installed> = entries
+            .filter_map(|e| e.ok())
+            .filter_map(|e| {
+                let version = e.file_name().into_string().ok()?;
+                let dir = e.path();
+                let exe = dir.join(exe_name(app));
+                (is_version(&version) && exe.is_file()).then(|| Installed {
+                    repo: app.repo.to_string(),
+                    version,
+                    dir,
+                    exe,
+                })
+            })
+            .collect();
+        versions.sort_by_key(|i| {
+            let mut n = crate::registry::version_numbers(&i.version).unwrap_or_default();
+            n.resize(4, 0);
+            std::cmp::Reverse(n)
+        });
+        out.append(&mut versions);
+    }
+    out
+}
+
+/// The newest installed version of the program that `name` stands for (repository or program name).
+pub fn newest(root: &Path, name: &str) -> Option<Installed> {
+    let app = find_app(name)?;
+    installed(root).into_iter().find(|i| i.repo == app.repo)
+}
+
+/// The program of an installed version, once it is seen to be inside the install folder.
+pub fn resolve(root: &Path, found: &Installed) -> Result<PathBuf, String> {
+    if crate::launch::is_inside(&found.exe, root) {
+        Ok(found.exe.clone())
+    } else {
+        Err(format!(
+            "{}: the program is not inside {}",
+            found.repo,
+            root.display()
+        ))
+    }
+}
+
+fn refused(why: impl Into<String>) -> Failure {
+    Failure::Refused(why.into())
+}
+
+/// The path of an entry of a package below the folder `stem`, or a refusal: it may not be absolute, climb with `..`, name a drive or a stream, or sit outside `stem`.
+fn inside_stem(name: &str, stem: &str) -> Result<PathBuf, Failure> {
+    let bad = || {
+        refused(format!(
+            "the package has a path that is not allowed: {name}"
+        ))
+    };
+    if name.contains(['\\', ':']) || name.chars().any(char::is_control) {
+        return Err(bad());
+    }
+    let mut parts = Path::new(name).components();
+    if parts.next() != Some(Component::Normal(stem.as_ref())) {
+        return Err(bad());
+    }
+    let mut out = PathBuf::new();
+    for part in parts {
+        match part {
+            Component::Normal(p) => out.push(p),
+            _ => return Err(bad()),
+        }
+    }
+    Ok(out)
+}
+
+struct Writer<'a> {
+    out: &'a Path,
+    entries: usize,
+    bytes: u64,
+}
+
+impl Writer<'_> {
+    fn count(&mut self) -> Result<(), Failure> {
+        self.entries += 1;
+        if self.entries > MAX_ENTRIES {
+            return Err(refused("the package has too many files"));
+        }
+        Ok(())
+    }
+
+    fn file(&mut self, relative: &Path, from: impl Read, program: bool) -> Result<(), Failure> {
+        let to = self.out.join(relative);
+        let disk = |e: std::io::Error| Failure::Disk(format!("{}: {e}", to.display()));
+        if let Some(parent) = to.parent() {
+            fs::create_dir_all(parent).map_err(disk)?;
+        }
+        let mut file = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&to)
+            .map_err(disk)?;
+        let left = MAX_UNPACKED_BYTES - self.bytes;
+        let n = std::io::copy(&mut from.take(left + 1), &mut file).map_err(disk)?;
+        if n > left {
+            return Err(refused("the package unpacks to too much"));
+        }
+        self.bytes += n;
+        #[cfg(unix)]
+        if program {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(&to, fs::Permissions::from_mode(0o755)).map_err(disk)?;
+        }
+        #[cfg(not(unix))]
+        let _ = program;
+        Ok(())
+    }
+}
+
+/// Unpacks the folder `stem` of a package (`.zip` or `.tar.gz`) into the new folder `out`. Only plain files and folders are accepted: a link or anything else refuses the
+/// whole package, and so does a path that leaves `stem`.
+pub fn unpack(archive: &Path, zip: bool, stem: &str, out: &Path) -> Result<(), Failure> {
+    let disk = |e: std::io::Error| Failure::Disk(e.to_string());
+    let bad = |e: &dyn std::fmt::Display| refused(format!("the package cannot be read: {e}"));
+    fs::create_dir(out).map_err(disk)?;
+    let mut writer = Writer {
+        out,
+        entries: 0,
+        bytes: 0,
+    };
+    // a program has no extension in its name
+    let program = |p: &Path| p.extension().is_none();
+    if zip {
+        let mut z =
+            zip::ZipArchive::new(fs::File::open(archive).map_err(disk)?).map_err(|e| bad(&e))?;
+        for i in 0..z.len() {
+            let entry = z.by_index(i).map_err(|e| bad(&e))?;
+            writer.count()?;
+            let name = entry.name().map_err(|e| bad(&e))?.to_string();
+            if entry
+                .unix_mode()
+                .is_some_and(|m| m & 0o170_000 == 0o120_000)
+            {
+                return Err(refused(format!("the package has a link: {name}")));
+            }
+            let relative = inside_stem(&name, stem)?;
+            if entry.is_dir() {
+                fs::create_dir_all(out.join(&relative)).map_err(disk)?;
+            } else {
+                let is_program = program(&relative);
+                writer.file(&relative, entry, is_program)?;
+            }
+        }
+    } else {
+        let gz = flate2::read::GzDecoder::new(fs::File::open(archive).map_err(disk)?);
+        let mut t = tar::Archive::new(gz);
+        for entry in t.entries().map_err(|e| bad(&e))? {
+            let entry = entry.map_err(|e| bad(&e))?;
+            writer.count()?;
+            let name = String::from_utf8(entry.path_bytes().into_owned()).map_err(|e| bad(&e))?;
+            let kind = entry.header().entry_type();
+            if !kind.is_file() && !kind.is_dir() {
+                return Err(refused(format!(
+                    "the package has something that is not a file: {name}"
+                )));
+            }
+            let relative = inside_stem(&name, stem)?;
+            if kind.is_dir() {
+                fs::create_dir_all(out.join(&relative)).map_err(disk)?;
+            } else {
+                let is_program = program(&relative);
+                writer.file(&relative, entry, is_program)?;
+            }
+        }
+    }
+    Ok(())
+}
+
+static STAGE: AtomicU64 = AtomicU64::new(0);
+
+/// Installs the version of `release` of `app` for the system `label` under `root`. In this order: the signed record of the release, the package and its SHA-256, the
+/// unpacking into a staging folder, and only then one rename to the folder of the version, which must not exist. Any refusal leaves `root` as it was.
+pub fn install(
+    channel: &Channel,
+    app: &App,
+    release: &Published,
+    label: &str,
+    root: &Path,
+) -> Result<Installed, Failure> {
+    if !root.is_absolute() {
+        return Err(refused("the install folder needs a full path"));
+    }
+    if !is_version(&release.version) {
+        return Err(refused("the version is not a version"));
+    }
+    let dir = version_dir(root, app, &release.version);
+    if dir.exists() {
+        return Err(refused(format!(
+            "{} exists already and is not written over",
+            dir.display()
+        )));
+    }
+    let package = releases::signed_package(channel, app, release, label)?;
+    let disk = |p: &Path, e: std::io::Error| Failure::Disk(format!("{}: {e}", p.display()));
+    fs::create_dir_all(root).map_err(|e| disk(root, e))?;
+    let stage = root.join(format!(
+        ".staging-{}-{}",
+        std::process::id(),
+        STAGE.fetch_add(1, Ordering::Relaxed)
+    ));
+    fs::create_dir(&stage).map_err(|e| disk(&stage, e))?;
+    let done = (|| {
+        let file = stage.join(&package.name);
+        releases::download(channel, &package, &file)?;
+        let out = stage.join("unpacked");
+        let stem = package_stem(app, &release.version, label);
+        unpack(&file, label.starts_with("windows"), &stem, &out)?;
+        let program = if label.starts_with("windows") {
+            format!("{}.exe", app.program)
+        } else {
+            app.program.to_string()
+        };
+        if !out.join(&program).is_file() {
+            return Err(refused(format!("the package has no {program}")));
+        }
+        let parent = root.join(app.repo);
+        fs::create_dir_all(&parent).map_err(|e| disk(&parent, e))?;
+        fs::rename(&out, &dir).map_err(|e| disk(&dir, e))?;
+        Ok(Installed {
+            repo: app.repo.to_string(),
+            version: release.version.clone(),
+            exe: dir.join(program),
+            dir: dir.clone(),
+        })
+    })();
+    let _ = fs::remove_dir_all(&stage);
+    done
+}

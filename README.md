@@ -24,7 +24,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**Honesty check - what actually runs today:** a Rust library and a command line program (`eh3d-launcher`) with 263 tests that run on a computer: finds the programs of the suite by their manifests, starts them and starts them again when they fail, keeps the recent projects and writes and checks the project file with the SHA-256 of every file. A window (`eh3d-launcher-gui`, built with the `gui` feature) is written and its logic is tested, but it has not been looked at on a screen; nothing has been tried on a machine and nothing has been checked against a collection of real files.
+**Honesty check - what actually runs today:** a Rust library and a command line program (`eh3d-launcher`) with 284 tests that run on a computer: finds the programs of the suite by their manifests, starts them and starts them again when they fail, keeps the recent projects and writes and checks the project file with the SHA-256 of every file. A window (`eh3d-launcher-gui`, built with the `gui` feature) is written and its logic is tested, but it has not been looked at on a screen; nothing has been tried on a machine and nothing has been checked against a collection of real files.
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Version | `0.1.6` |
 | Maturity | Functional |
-| Tests | 263 |
+| Tests | 284 |
 | Stack | Rust |
 | On real hardware | Not tried: nothing here has run on a machine |
 
@@ -53,7 +53,7 @@ Each line is one part of this repository and the light says how far it is today.
 |---|---|---|
 | Core | 🟡 | finds the programs of the suite by their manifests, starts them and starts them again when they fail, keeps the recent projects and writes and checks the project file with the SHA-256 of every file; tested on a computer with normal and damaged input, not with a collection of real files. |
 | Command line | 🟡 | `eh3d-launcher` runs the same functions as the library and prints the result; every error comes back as a message and a non-zero exit code. |
-| Tests | 🟡 | 263 tests pass (`cargo test`), with normal cases, edge cases and damaged input, and a simulated program that crashes, is started again, waits longer each time and is given up on. |
+| Tests | 🟡 | 284 tests pass (`cargo test`), with normal cases, edge cases and damaged input, and a simulated program that crashes, is started again, waits longer each time and is given up on. |
 | Security | 🟡 | Plain safe Rust (`forbid(unsafe_code)`): nothing panics on the files it is given and a bad value is an error with its reason; no independent review. |
 | Window | 🟠 | Written (egui, `--features gui`, program `eh3d-launcher-gui`): the recent projects, open or create a project, add and remove its files with the checks of the command line, and the programs of the suite with a button to start each one; its logic is tested, but it has not been looked at on a screen yet. It can also save an archive project, shows its history and takes entries out of the recent list. |
 | Real hardware | 🔴 | Not tried: nothing here has been run on a machine. |
@@ -61,6 +61,7 @@ Each line is one part of this repository and the light says how far it is today.
 
 ## 🎯 Overview
 
+* **Published versions and installation** (`src/releases.rs`, `src/install.rs`): with the check turned on, `updates` says which programs have a new release and `install NAME --yes` installs one. A package is taken only with the signed record of its release (`eh3d-release.json` and `eh3d-release.json.sig`) and the SHA-256 it gives; each version goes into a folder of its own, nothing is run and nothing is replaced. `launch` starts an installed program when none is built.
 * **The registry** (`src/registry.rs`): every repository of the suite says what it is in its `eh3d.project.json`; the launcher reads them, skips the damaged ones with a reason and tells which programs are built.
 * **The launcher** (`src/launch.rs`): starts a program of the suite and, if it ends with an error, starts it again up to two times with a waiting time that doubles; a program that ends well is left alone.
 * **The project file** (`src/project.rs`, `.eh3dlist`): the name, the files of the job with their kind and SHA-256, and the work zero; reading refuses paths that leave the project and migrates the first format. A work zero that is not two numbers is refused and the file is left as it is. **Recent projects** (`src/recent.rs`) keeps the last ten.
@@ -96,13 +97,14 @@ How the parts of this repository fit together: who uses it, what it holds and wh
 |---|---|
 | A damaged, truncated or empty file | no panic: the tests cut valid input at every position and feed garbage |
 | A number that makes no sense (negative, not finite, absurdly large) | refused with an error that names the value; nothing is rounded into something plausible |
+| A download that is not what was published | the record of the release must carry a good signature of the EH3D key and name this program, version, package, size and SHA-256; anything missing or different installs nothing |
 | Unsafe memory use | plain safe Rust with `forbid(unsafe_code)` |
 
 **What is not defended:** a result that was produced cleanly is not a verified result. Nothing here knows the limits of a machine, and the program has had no independent review. Report a vulnerability privately (see [SECURITY.md](SECURITY.md)).
 
 ## 🔌 Interfaces
 
-The library is `eh3d_suite_launcher` (`use eh3d_suite_launcher::...`); the command line is `eh3d-launcher`. The commands are these; each prints its result on the standard output and reports an error on the standard error with a non-zero exit code: 1 for a failure of the work (for example a file that cannot be read) and 2 when the command line was used wrongly (an unknown command or option, or something a command needs that is missing). There is no network access. A damaged project is a failure of the work (1). The help, the results and the refusals come in the eight languages (`language` of `launcher.cfg`, or the system).
+The library is `eh3d_suite_launcher` (`use eh3d_suite_launcher::...`); the command line is `eh3d-launcher`. The commands are these; each prints its result on the standard output and reports an error on the standard error with a non-zero exit code: 1 for a failure of the work (for example a file that cannot be read) and 2 when the command line was used wrongly (an unknown command or option, or something a command needs that is missing). The network is used only by `updates` and `install`, and only when `launcher.cfg` says `check_updates = on` (or the box of the window is ticked); it is off by default. A damaged project is a failure of the work (1). The help, the results and the refusals come in the eight languages (`language` of `launcher.cfg`, or the system).
 
 ```text
 eh3d-launcher list [--workspace DIR] [--all]     the programs found (--all also lists firmware, services and apps)
@@ -118,13 +120,16 @@ eh3d-launcher pack LIST.eh3dlist ARCHIVE.eh3d    put a project list and its file
 eh3d-launcher unpack ARCHIVE.eh3d DIR            write the files of an archive into DIR with project.eh3dlist (nothing is overwritten)
 eh3d-launcher recent [add FILE | remove FILE | clear]   show or change the recent projects
 eh3d-launcher history [PROJECT]                  what was done with the projects, the newest first
+eh3d-launcher updates                            the published versions of the programs (needs check_updates = on)
+eh3d-launcher installed                          the programs installed from the releases
+eh3d-launcher install NAME [--yes]               install the latest release, checked against its signed record
 eh3d-launcher help                               the help, also --help or -h after a command
 eh3d-launcher-gui [--shot FILE.png ...]          the window (a build with --features gui)
 ```
 
 ## ⚙️ Configuration
 
-The configuration file is `launcher.cfg` in the folder of the launcher, read by `launch` and by the window: its line `workspace = FULL_PATH` is the folder the programs are started from (only the known programs of the suite are started), and the optional lines `language`, `max_restarts`, `backoff_ms`, `window_width` and `window_height` set the language of the window, how many times a program that crashed is started again, the waiting time and the size of the window. `launcher.cfg.example` lists every key with its default and its limits. Apart from it, what a person chooses is given as arguments of the command line (see Interfaces) and every default is written in the help of the command (`eh3d-launcher help`). The limits of a value are named constants of the code and are covered by tests.
+The configuration file is `launcher.cfg` in the folder of the launcher, read by `launch` and by the window: its line `workspace = FULL_PATH` is the folder the programs are started from (only the known programs of the suite are started), and the optional lines `language`, `max_restarts`, `backoff_ms`, `window_width` and `window_height` set the language of the window, how many times a program that crashed is started again, the waiting time and the size of the window. `launcher.cfg.example` lists every key with its default and its limits. Apart from it, what a person chooses is given as arguments of the command line (see Interfaces) and every default is written in the help of the command (`eh3d-launcher help`). The limits of a value are named constants of the code and are covered by tests. The lines `check_updates = on` (off by default) and `install_dir = FULL_PATH` (default: the folder `apps` of the launcher) govern the published versions.
 
 ## 🚀 Quick start
 
@@ -144,7 +149,7 @@ To take a picture of the window without opening it by hand, run it with `--shot 
 
 ## 🧪 Testing
 
-The suite has 263 tests (`cargo test`, run on Windows and Linux in the CI). They check the normal cases, the edge cases and damaged input: empty files, garbage and cut files never panic. The CI also runs `cargo fmt --check`, `cargo clippy` (also with `--features gui`) with warnings as errors and `python -I tools/ci_validate.py`.
+The suite has 284 tests (`cargo test`, run on Windows and Linux in the CI). They check the normal cases, the edge cases and damaged input: empty files, garbage and cut files never panic. The CI also runs `cargo fmt --check`, `cargo clippy` (also with `--features gui`) with warnings as errors and `python -I tools/ci_validate.py`.
 
 ## 🏗️ Build & Release
 
@@ -172,6 +177,7 @@ EH3D-SUITE-LAUNCHER/
 │   ├── gui.rs                                   the window (egui, with the gui feature): draws the state and passes on what the person does
 │   ├── gui_main.rs                              the window as a program of its own, without a console on Windows
 │   ├── history.rs                               what was done with the projects, newest first
+│   ├── install.rs                               the programs installed from the releases, one folder per version
 │   ├── lang.rs                                  the words of the window in the eight languages
 │   ├── launch.rs                                starting a program and starting it again when it fails
 │   ├── limit.rs                                 files read with a size limit and a code for each refusal
@@ -180,12 +186,16 @@ EH3D-SUITE-LAUNCHER/
 │   ├── project.rs                               the project list: its files with kind and SHA-256
 │   ├── recent.rs                                the list of recent projects, newest first
 │   ├── registry.rs                              the programs of the suite, found by their manifests
+│   ├── releases.rs                              the published versions, checked against the signed record of a release
 │   ├── settings.rs                              the settings of launcher.cfg: language, restarts and window size
 │   ├── shot.rs                                  the picture mode of the window (--shot): its arguments, read and checked without a screen
+│   ├── sshsig.rs                                the check of the OpenSSH signature of the release key
+│   ├── store.rs                                 the part of the window about published versions and installed programs
 │   └── window.rs                                the state of the window, no screen needed: programs, projects, files and launching
 ├── tests/
 │   ├── launcher.rs                              tests of the library and the command line
 │   ├── project_archive.rs                       tests of the archive project, the history and the command line
+│   ├── releases.rs                              tests of the published versions and the installation, against a server of this computer
 │   ├── read_limit.rs                            tests of the size limit of the files that are read
 │   ├── shot_sample.rs                           tests of the samples in the window of a picture
 │   └── reqs.rs                                  tests of the register of requirements
@@ -220,11 +230,11 @@ EH3D-SUITE-LAUNCHER/
 
 * The window is written and its logic is tested, but it has not been looked at on a screen yet.
 * It has not been tried on a machine nor with a collection of real files, and it has had no independent review.
-* It does not discover machines on the network yet and does not keep the suite up to date (EH3D-UPDATER does). The project is a `.eh3d` archive worked on in the folder beside it; no other program of the suite has been tried with an archive written by the launcher, and it has been tried only with invented files. A `.eh3dlist` is a JSON file that only points at the files.
+* It does not discover machines on the network yet and does not update anything by itself (checking and installing are asked for by a person; EH3D-UPDATER updates the server and its nodes); the installation from real releases has not been tried yet. The project is a `.eh3d` archive worked on in the folder beside it; no other program of the suite has been tried with an archive written by the launcher, and it has been tried only with invented files. A `.eh3dlist` is a JSON file that only points at the files.
 
 **Next**
 
-* Discover the machines of the workshop on the network and call EH3D-UPDATER from the window.
+* Discover the machines of the workshop on the network and try the installation from the published releases on each system.
 * Look at the window on a screen of each system and adjust what is found.
 * Try it with real files and with the other programs of the suite.
 

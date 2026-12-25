@@ -10,7 +10,7 @@
 use crate::lang::Lang;
 use crate::launch::{Policy, CONFIG_FILE};
 use crate::limit::{self, DEFAULT_MAX_FILE_MIB, MAX_CONFIG_BYTES};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// The values used when the file does not say otherwise.
 pub const DEFAULT_MAX_RESTARTS: u32 = 2;
@@ -34,6 +34,10 @@ pub struct Settings {
     pub window_height: u32,
     /// The largest manifest or list of recent projects that is read, in MiB; a bigger one is refused with the code `file_too_large`.
     pub max_file_mib: u64,
+    /// Whether the published releases may be asked for over the network (`check_updates = on`). Off unless the file says so.
+    pub check_updates: bool,
+    /// Where the programs of the releases are installed (`install_dir = FULL_PATH`); `None` is the folder `apps` of the launcher.
+    pub install_dir: Option<PathBuf>,
 }
 
 impl Default for Settings {
@@ -45,6 +49,8 @@ impl Default for Settings {
             window_width: DEFAULT_WINDOW_WIDTH,
             window_height: DEFAULT_WINDOW_HEIGHT,
             max_file_mib: DEFAULT_MAX_FILE_MIB,
+            check_updates: false,
+            install_dir: None,
         }
     }
 }
@@ -118,6 +124,26 @@ impl Settings {
                         MAX_FILE_MIB_LIMITS.1,
                     )?;
                 }
+                "check_updates" => {
+                    s.check_updates = match value.to_ascii_lowercase().as_str() {
+                        "on" => true,
+                        "off" => false,
+                        _ => {
+                            return Err(format!(
+                                "{CONFIG_FILE} line {line}: check_updates is '{value}', on or off is needed"
+                            ))
+                        }
+                    };
+                }
+                "install_dir" => {
+                    let path = PathBuf::from(value);
+                    if !path.is_absolute() {
+                        return Err(format!(
+                            "{CONFIG_FILE} line {line}: install_dir is '{value}', a full path is needed"
+                        ));
+                    }
+                    s.install_dir = Some(path);
+                }
                 _ => {}
             }
         }
@@ -136,6 +162,13 @@ impl Settings {
     /// The size limit of the files that are read, in bytes.
     pub fn max_file_bytes(&self) -> u64 {
         limit::mib(self.max_file_mib)
+    }
+
+    /// Where the programs of the releases are installed, for the launcher whose files are in `data_dir`.
+    pub fn install_root(&self, data_dir: &Path) -> PathBuf {
+        self.install_dir
+            .clone()
+            .unwrap_or_else(|| data_dir.join("apps"))
     }
 
     /// How a failed program is started again.

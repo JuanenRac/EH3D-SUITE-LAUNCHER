@@ -20,3 +20,10 @@ window_height = 700
 
 # The largest manifest (eh3d.project.json) or list of recent projects that is read, in MiB (1 to 1024); a bigger file is refused with the code file_too_large.
 max_file_mib = 16
+
+# Whether the published releases of the suite are asked for over the network (on or off). Off unless it says on: without it the launcher never uses the network.
+# Asking sends nothing about you or your computer; it reads the latest release of each program from GitHub, and installing downloads its package.
+check_updates = off
+
+# Where the programs installed from the releases are kept, one folder per version (a full path). Without the line: the folder apps of the launcher.
+# install_dir = C:\EH3D-apps

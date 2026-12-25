@@ -35,10 +35,12 @@ pub enum Say {
     Zero,
     Cleared,
     Forgotten,
+    Plan,
+    NeedYes,
 }
 
 impl Say {
-    pub const ALL: [Say; 19] = [
+    pub const ALL: [Say; 21] = [
         Say::Error,
         Say::Note,
         Say::Written,
@@ -58,6 +60,8 @@ impl Say {
         Say::Zero,
         Say::Cleared,
         Say::Forgotten,
+        Say::Plan,
+        Say::NeedYes,
     ];
 
     /// The words in the order of `Lang::ALL`.
@@ -253,6 +257,26 @@ impl Say {
                 "{0} 已不在列表中",
                 "{0} já não está na lista",
             ],
+            Say::Plan => [
+                "{0} {1} would be installed in {2}",
+                "{0} {1} se instalaría en {2}",
+                "{0} {1} würde in {2} installiert",
+                "{0} {1} serait installé dans {2}",
+                "{0} {1} verrebbe installato in {2}",
+                "{0} {1} は {2} にインストールされます",
+                "{0} {1} 将安装到 {2}",
+                "{0} {1} seria instalado em {2}",
+            ],
+            Say::NeedYes => [
+                "nothing was changed; to install, repeat with --yes",
+                "no se ha cambiado nada; para instalar, repita con --yes",
+                "nichts wurde geändert; zum Installieren mit --yes wiederholen",
+                "rien n'a été modifié ; pour installer, répétez avec --yes",
+                "nulla è stato modificato; per installare, ripetere con --yes",
+                "何も変更していません。インストールするには --yes を付けて再実行してください",
+                "未做任何更改；要安装，请加上 --yes 重新运行",
+                "nada foi alterado; para instalar, repita com --yes",
+            ],
         }
     }
 
@@ -263,7 +287,7 @@ impl Say {
 }
 
 /// The commands and what each does, in the order of `Lang::ALL`.
-const COMMANDS: [(&str, [&str; 8]); 14] = [
+const COMMANDS: [(&str, [&str; 8]); 17] = [
     (
         "list [--workspace DIR] [--all]",
         [
@@ -431,6 +455,45 @@ const COMMANDS: [(&str, [&str; 8]); 14] = [
             "プロジェクトに対して行った操作（新しい順）",
             "对项目执行过的操作（最新在前）",
             "o que foi feito com os projetos, o mais recente primeiro",
+        ],
+    ),
+    (
+        "updates",
+        [
+            "the published versions of the programs (needs check_updates = on)",
+            "las versiones publicadas de los programas (necesita check_updates = on)",
+            "die veröffentlichten Versionen der Programme (braucht check_updates = on)",
+            "les versions publiées des programmes (demande check_updates = on)",
+            "le versioni pubblicate dei programmi (richiede check_updates = on)",
+            "プログラムの公開バージョンを表示（check_updates = on が必要）",
+            "程序的已发布版本（需要 check_updates = on）",
+            "as versões publicadas dos programas (precisa de check_updates = on)",
+        ],
+    ),
+    (
+        "installed",
+        [
+            "the programs installed from the releases",
+            "los programas instalados desde las versiones publicadas",
+            "die aus den Veröffentlichungen installierten Programme",
+            "les programmes installés à partir des versions publiées",
+            "i programmi installati dalle versioni pubblicate",
+            "公開版からインストールしたプログラムを表示",
+            "从发布版本安装的程序",
+            "os programas instalados a partir das versões publicadas",
+        ],
+    ),
+    (
+        "install NAME [--yes]",
+        [
+            "install the latest release of a program, checked against its signed record (--yes confirms)",
+            "instalar la última versión de un programa, comprobada con su registro firmado (--yes confirma)",
+            "die neueste Version eines Programms installieren, geprüft mit dem signierten Verzeichnis (--yes bestätigt)",
+            "installer la dernière version d'un programme, vérifiée avec son registre signé (--yes confirme)",
+            "installare l'ultima versione di un programma, controllata con il registro firmato (--yes conferma)",
+            "署名付き記録と照合してプログラムの最新版をインストール（--yes で確定）",
+            "安装程序的最新版本，并按签名记录校验（--yes 确认）",
+            "instalar a última versão de um programa, verificada com o registo assinado (--yes confirma)",
         ],
     ),
     (

@@ -10,13 +10,17 @@
 use eh3d_suite_launcher::archive::{self, Allow, Problem};
 use eh3d_suite_launcher::cli_text::{help, syntax, Say, EXIT_FAILURE, EXIT_USAGE};
 use eh3d_suite_launcher::history::{self, Action};
+use eh3d_suite_launcher::install::{self, Installed};
 use eh3d_suite_launcher::lang::{fill, Lang, Msg as Word};
 use eh3d_suite_launcher::launch::{
     configured_workspace, data_dir, message, resolve, supervise, Msg, CONFIG_FILE,
 };
 use eh3d_suite_launcher::project::{self, Project};
 use eh3d_suite_launcher::recent;
-use eh3d_suite_launcher::registry::{discover_with_limit, find_binary, find_module};
+use eh3d_suite_launcher::registry::{
+    discover_with_limit, find_binary, find_module, is_newer, KNOWN_PROGRAMS,
+};
+use eh3d_suite_launcher::releases::{self, Channel, State};
 use eh3d_suite_launcher::settings::Settings;
 use std::env;
 use std::path::{Path, PathBuf};
@@ -174,6 +178,15 @@ fn run(mut args: Vec<String>) -> Result<(), Fail> {
     match cmd.as_str() {
         "list" => list(a),
         "launch" => launch(a),
+        "updates" => {
+            a.exactly(0)?;
+            updates(lang)
+        }
+        "installed" => {
+            a.exactly(0)?;
+            installed_command(lang)
+        }
+        "install" => install_command(a),
         "new-project" => {
             let args = a.exactly(2)?;
             let (file, name) = (&args[0], &args[1]);
@@ -343,10 +356,9 @@ fn list(mut a: Args) -> Result<(), Fail> {
 }
 
 fn launch(mut a: Args) -> Result<(), Fail> {
-    // what is started comes from the folder of the configuration file only: not from the current directory, the command line or the environment
+    // what is started comes from the folders of the configuration file only: not from the current directory, the command line or the environment
     let code = a.lang.code();
     let config = data_dir();
-    let ws = configured_workspace(&config, code)?;
     // only the options before `--` are the launcher's: the rest belongs to the program that is started
     let split = a
         .rest
@@ -362,14 +374,11 @@ fn launch(mut a: Args) -> Result<(), Fail> {
         )));
     }
     let name = a.exactly(1)?[0].clone();
-    let (modules, _) = discover_with_limit(&ws, max_bytes()?);
-    let module = find_module(&modules, &name)
-        .ok_or_else(|| format!("{name}: no such program in {}", ws.display()))?;
-    let bin = resolve(module, &ws, code)?;
+    let (program, bin) = find_program(&config, &name, code)?;
     let out = supervise(&bin, &passed, Settings::load(&config)?.policy())?;
     if out.signalled {
         // the operator (or the system) ended it: that is not a failure and it is not started again
-        eprintln!("{}", Say::Signal.say(a.lang, &[&module.name]));
+        eprintln!("{}", Say::Signal.say(a.lang, &[&program]));
         return Ok(());
     }
     if out.gave_up {
@@ -377,9 +386,166 @@ fn launch(mut a: Args) -> Result<(), Fail> {
             .last_code
             .map_or_else(|| "-".to_string(), |c| c.to_string());
         return Err(Fail::Work(
-            Say::GaveUp.say(a.lang, &[&module.name, &out.runs.to_string(), &last]),
+            Say::GaveUp.say(a.lang, &[&program, &out.runs.to_string(), &last]),
         ));
     }
+    Ok(())
+}
+
+/// The program to start for `name`: the one built in the workspace, or else the newest one installed from the releases.
+fn find_program(config: &Path, name: &str, code: &str) -> Result<(String, PathBuf), Fail> {
+    let built = configured_workspace(config, code).and_then(|ws| {
+        let (modules, _) = discover_with_limit(&ws, max_bytes()?);
+        let module = find_module(&modules, name)
+            .ok_or_else(|| format!("{name}: no such program in {}", ws.display()))?;
+        let bin = resolve(module, &ws, code)?;
+        Ok((module.name.clone(), bin))
+    });
+    match built {
+        Ok(found) => Ok(found),
+        Err(why) => {
+            let root = Settings::load(config)?.install_root(config);
+            match install::newest(&root, name) {
+                Some(found) => {
+                    let bin = install::resolve(&root, &found)?;
+                    Ok((found.repo, bin))
+                }
+                None => Err(Fail::Work(why)),
+            }
+        }
+    }
+}
+
+/// The settings, when they allow the network; a refusal that says how to turn it on otherwise.
+fn online(lang: Lang) -> Result<Settings, Fail> {
+    let settings = Settings::load(&data_dir())?;
+    if settings.check_updates {
+        Ok(settings)
+    } else {
+        let file = data_dir().join(CONFIG_FILE).display().to_string();
+        Err(Fail::Work(fill(Word::UpdatesOff.tr(lang), &[&file])))
+    }
+}
+
+/// The version of a program that is on this computer: the newest installed one or the one built in the workspace, whichever is later.
+fn version_here(repo: &str, installed: &[Installed], built: &[(String, String)]) -> Option<String> {
+    let mut here = installed
+        .iter()
+        .find(|i| i.repo == repo)
+        .map(|i| i.version.clone());
+    if let Some((_, v)) = built.iter().find(|(name, _)| name == repo) {
+        if here.as_ref().is_none_or(|h| is_newer(v, h)) {
+            here = Some(v.clone());
+        }
+    }
+    here
+}
+
+/// The programs of the workspace that are built, with their versions; none when no workspace is configured.
+fn built_programs(lang: Lang) -> Result<Vec<(String, String)>, Fail> {
+    let Ok(ws) = configured_workspace(&data_dir(), lang.code()) else {
+        return Ok(Vec::new());
+    };
+    let (modules, _) = discover_with_limit(&ws, max_bytes()?);
+    Ok(modules
+        .iter()
+        .filter(|m| find_binary(m).is_some())
+        .map(|m| (m.name.clone(), m.version.clone()))
+        .collect())
+}
+
+fn state_word(state: State) -> Word {
+    match state {
+        State::NotInstalled => Word::StNotInstalled,
+        State::Newer => Word::StNewer,
+        State::Current => Word::StCurrent,
+        State::NoPackage => Word::StNoPackage,
+        State::Failed => Word::StFailed,
+    }
+}
+
+fn updates(lang: Lang) -> Result<(), Fail> {
+    let settings = online(lang)?;
+    let installed = install::installed(&settings.install_root(&data_dir()));
+    let built = built_programs(lang)?;
+    let rows = releases::check(&Channel::default(), KNOWN_PROGRAMS, |repo| {
+        version_here(repo, &installed, &built)
+    });
+    let mut failure = None;
+    for row in &rows {
+        let published = match &row.published {
+            Ok(p) => p.version.as_str(),
+            Err(why) => {
+                failure = Some(format!("{}: {why}", row.repo));
+                "-"
+            }
+        };
+        println!(
+            "{:<28} {:<10} {:<10} {}",
+            row.repo,
+            row.installed.as_deref().unwrap_or("-"),
+            published,
+            state_word(row.state).tr(lang)
+        );
+    }
+    match failure {
+        Some(why) => Err(Fail::Work(why)),
+        None => Ok(()),
+    }
+}
+
+fn installed_command(lang: Lang) -> Result<(), Fail> {
+    let root = Settings::load(&data_dir())?.install_root(&data_dir());
+    let found = install::installed(&root);
+    for i in &found {
+        println!("{:<28} {:<10} {}", i.repo, i.version, i.dir.display());
+    }
+    if found.is_empty() {
+        println!("{}", Word::NoneInstalled.tr(lang));
+    }
+    Ok(())
+}
+
+fn install_command(mut a: Args) -> Result<(), Fail> {
+    let yes = a.flag("--yes");
+    let name = a.exactly(1)?[0].clone();
+    let lang = a.lang;
+    let settings = online(lang)?;
+    let root = settings.install_root(&data_dir());
+    let app = releases::find_app(&name)
+        .ok_or_else(|| message(Msg::UnknownProgram, lang.code(), &name))?;
+    let label = releases::platform_label()
+        .ok_or_else(|| format!("{}: {}", app.repo, Word::StNoPackage.tr(lang)))?;
+    let channel = Channel::default();
+    let release = releases::latest(&channel, app.repo).map_err(|e| e.to_string())?;
+    let dir = install::version_dir(&root, app, &release.version);
+    let shown = dir.display().to_string();
+    if dir.exists() {
+        println!(
+            "{}",
+            fill(
+                Word::InstallDone.tr(lang),
+                &[app.repo, &release.version, &shown]
+            )
+        );
+        return Ok(());
+    }
+    if !yes {
+        println!(
+            "{}",
+            Say::Plan.say(lang, &[app.repo, &release.version, &shown])
+        );
+        return Err(Fail::Work(Say::NeedYes.say(lang, &[])));
+    }
+    let done =
+        install::install(&channel, app, &release, label, &root).map_err(|e| e.to_string())?;
+    println!(
+        "{}",
+        fill(
+            Word::InstallDone.tr(lang),
+            &[&done.repo, &done.version, &done.dir.display().to_string()]
+        )
+    );
     Ok(())
 }
 
