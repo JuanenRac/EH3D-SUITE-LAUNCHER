@@ -2,7 +2,7 @@
 
 This register is the single source of the state of each capability: `STATUS.md` and the README files cite it and never state a state that it does not. A state is one of `planned`, `prototype`, `implemented` and `validated`. `validated` means that a person has run the capability on a real machine and the evidence of the manifest says `bench` or `field`; nothing here is validated, because nothing of this program has been run with the real programs of the suite on a workshop machine.
 
-The register has 33 requirements: 26 implemented, 3 prototype, 4 planned and 0 validated. By progress: 26 done, 3 partial, 0 pending and 4 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
+The register has 37 requirements: 30 implemented, 3 prototype, 4 planned and 0 validated. By progress: 30 done, 3 partial, 0 pending and 4 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
 
 ## How to read the register
 
@@ -82,3 +82,12 @@ The check is `tests/reqs.rs`: it reads this table, finds each test and fails whe
 | SLCH-031 | A job that another program changed, a changed file or a missing one is not written into the archive unless the person allows it, and a missing one never. | implemented | done | host-test | `project_archive::a_job_that_another_program_changed_is_not_written_over_unless_asked` | A change by another program is told by the content hash of the branch `manufacturing/`. |
 | SLCH-032 | The recent projects can be taken out of the list and what was done with the projects is kept as a history. | implemented | done | host-test | `project_archive::the_command_line_works_on_an_archive_from_the_first_file_to_the_history` | - |
 | SLCH-033 | A damaged project ends with 1 and a wrong use with 2, and the help and the sentences of the command line are in the eight languages. | implemented | done | host-test | `project_archive::a_damaged_project_ends_with_1_and_a_wrong_use_with_2` | The reasons given by the library are in English. |
+
+## Published versions and installation
+
+| ID | Requirement | State | Progress | Evidence | Test | Limits |
+|---|---|---|---|---|---|---|
+| SLCH-034 | The network is used only when the person turns the check on; it is off by default. | implemented | done | host-test | `releases::the_command_line_does_not_use_the_network_while_the_switch_is_off` | - |
+| SLCH-035 | A package is installed only when the signed record of its release names it with its size and SHA-256; anything missing or different installs nothing. | implemented | done | host-test | `releases::whatever_does_not_agree_with_the_signed_record_installs_nothing` | Tried against a server of the tests with a key of the tests, not yet with a published release. |
+| SLCH-036 | Nothing is installed without the yes of the person, no installer is run and no file is replaced. | implemented | done | host-test | `releases::the_window_installs_only_after_the_person_says_yes` | The window has not been looked at on a screen. |
+| SLCH-037 | The installed programs are listed and started. | implemented | done | host-test | `releases::a_program_installed_from_the_releases_is_started_by_launch` | Tried with a stand-in program, not with the programs of the suite. |

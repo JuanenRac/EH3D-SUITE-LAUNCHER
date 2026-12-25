@@ -9,9 +9,11 @@
 use crate::browse;
 use crate::lang::{fill, Lang, Msg};
 use crate::launch::Outcome;
+use crate::releases::{Row, State};
 use crate::settings::MIN_WINDOW;
 use crate::shot::{ShotRequest, ShotTheme, PATIENCE_FRAMES};
-use crate::window::{run_job, Dialog, DialogKind, Window};
+use crate::store::{run_check, run_install};
+use crate::window::{run_job, Dialog, DialogKind, LaunchJob, Window};
 use eframe::egui::{self, Color32, FontData, FontDefinitions, FontFamily, Stroke};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver, Sender};
@@ -29,6 +31,12 @@ const DANGER: Color32 = Color32::from_rgb(0xff, 0x54, 0x70);
 /// What a program that ended tells the window: its name and how it went.
 type Finished = (String, Result<Outcome, String>);
 
+/// What a thread of work about the releases tells the window.
+enum Work {
+    Checked(Vec<Row>),
+    Installed(Result<crate::install::Installed, String>),
+}
+
 /// What the person did in a dialog.
 enum DialogResult {
     Cancel,
@@ -42,6 +50,8 @@ struct App {
     dialog: Option<Dialog>,
     tx: Sender<Finished>,
     rx: Receiver<Finished>,
+    work_tx: Sender<Work>,
+    work_rx: Receiver<Work>,
 }
 
 fn heading(ui: &mut egui::Ui, text: &str) {
@@ -51,12 +61,15 @@ fn heading(ui: &mut egui::Ui, text: &str) {
 impl App {
     fn new(win: Window) -> App {
         let (tx, rx) = channel();
+        let (work_tx, work_rx) = channel();
         App {
             win,
             shot: None,
             dialog: None,
             tx,
             rx,
+            work_tx,
+            work_rx,
         }
     }
 
@@ -285,13 +298,144 @@ impl App {
                 }
             });
         if let Some(job) = launch.and_then(|i| self.win.begin_launch(i)) {
-            let tx = self.tx.clone();
-            let ctx = ctx.clone();
-            std::thread::spawn(move || {
-                let result = run_job(&job);
-                let _ = tx.send((job.name.clone(), result));
-                ctx.request_repaint();
+            self.start(ctx, job);
+        }
+    }
+
+    fn start(&self, ctx: &egui::Context, job: LaunchJob) {
+        let tx = self.tx.clone();
+        let ctx = ctx.clone();
+        std::thread::spawn(move || {
+            let result = run_job(&job);
+            let _ = tx.send((job.name.clone(), result));
+            ctx.request_repaint();
+        });
+    }
+
+    fn work(&self, ctx: &egui::Context, run: impl FnOnce() -> Work + Send + 'static) {
+        let tx = self.work_tx.clone();
+        let ctx = ctx.clone();
+        std::thread::spawn(move || {
+            let _ = tx.send(run());
+            ctx.request_repaint();
+        });
+    }
+
+    fn installed_section(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, lang: Lang) {
+        heading(ui, Msg::InstalledTitle.tr(lang));
+        ui.separator();
+        if self.win.store.installed.is_empty() {
+            ui.label(egui::RichText::new(Msg::NoneInstalled.tr(lang)).color(DIM));
+        }
+        let mut launch = None;
+        egui::Grid::new("installed")
+            .striped(true)
+            .num_columns(3)
+            .show(ui, |ui| {
+                for (i, found) in self.win.store.installed.iter().enumerate() {
+                    ui.label(found.repo.as_str());
+                    ui.label(found.version.as_str())
+                        .on_hover_text(found.dir.display().to_string());
+                    if ui
+                        .add_enabled(
+                            self.win.installed_launchable(found),
+                            egui::Button::new(Msg::Launch.tr(lang)),
+                        )
+                        .clicked()
+                    {
+                        launch = Some(i);
+                    }
+                    ui.end_row();
+                }
             });
+        if let Some(job) = launch.and_then(|i| self.win.begin_launch_installed(i)) {
+            self.start(ctx, job);
+        }
+    }
+
+    fn published_section(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, lang: Lang) {
+        heading(ui, Msg::PubTitle.tr(lang));
+        ui.separator();
+        ui.checkbox(&mut self.win.store.online, Msg::AskGitHub.tr(lang));
+        let ready = self.win.store.online && !self.win.store.busy();
+        if ui
+            .add_enabled(ready, egui::Button::new(Msg::CheckNow.tr(lang)))
+            .clicked()
+        {
+            if let Some(job) = self.win.begin_check() {
+                self.work(ctx, move || Work::Checked(run_check(&job)));
+            }
+        }
+        if self.win.store.rows.is_empty() {
+            return;
+        }
+        let mut ask = None;
+        egui::Grid::new("published")
+            .striped(true)
+            .num_columns(5)
+            .show(ui, |ui| {
+                ui.label("");
+                for head in [Msg::ColInstalled, Msg::ColPublished, Msg::State] {
+                    ui.label(egui::RichText::new(head.tr(lang)).color(DIM));
+                }
+                ui.label("");
+                ui.end_row();
+                for (i, row) in self.win.store.rows.iter().enumerate() {
+                    ui.label(row.repo.as_str());
+                    ui.label(row.installed.as_deref().unwrap_or("-"));
+                    ui.label(row.published.as_ref().map_or("-", |p| p.version.as_str()));
+                    let (word, colour) = match row.state {
+                        State::NotInstalled => (Msg::StNotInstalled, DIM),
+                        State::Newer => (Msg::StNewer, ACCENT),
+                        State::Current => (Msg::StCurrent, OK),
+                        State::NoPackage => (Msg::StNoPackage, DIM),
+                        State::Failed => (Msg::StFailed, DANGER),
+                    };
+                    ui.label(egui::RichText::new(word.tr(lang)).color(colour));
+                    if row.installable
+                        && ui
+                            .add_enabled(ready, egui::Button::new(Msg::Install.tr(lang)))
+                            .clicked()
+                    {
+                        ask = Some(i);
+                    }
+                    ui.end_row();
+                }
+            });
+        if let Some(i) = ask {
+            self.win.ask_install(i);
+        }
+    }
+
+    /// The question before an installation: nothing is downloaded until the person answers yes.
+    fn confirm_window(&mut self, ctx: &egui::Context) {
+        let lang = self.win.lang;
+        let Some(plan) = &self.win.store.confirm else {
+            return;
+        };
+        let dir = plan.dir.display().to_string();
+        let question = fill(
+            Msg::ConfirmText.tr(lang),
+            &[plan.app.repo, plan.release.version.as_str(), dir.as_str()],
+        );
+        let (mut yes, mut no) = (false, false);
+        egui::Window::new(Msg::PubTitle.tr(lang))
+            .collapsible(false)
+            .resizable(false)
+            .show(ctx, |ui| {
+                ui.label(question);
+                ui.horizontal(|ui| {
+                    yes = ui.button(Msg::ConfirmYes.tr(lang)).clicked();
+                    no = ui.button(Msg::Cancel.tr(lang)).clicked();
+                });
+            });
+        if no {
+            self.win.cancel_install();
+        }
+        if yes {
+            if let Some(job) = self.win.confirm_install() {
+                self.work(ctx, move || Work::Installed(run_install(&job)));
+            }
         }
     }
 
@@ -322,6 +466,10 @@ impl App {
                 self.project_section(ui, lang);
                 ui.add_space(12.0);
                 self.programs_section(ui, &ctx, lang);
+                ui.add_space(12.0);
+                self.installed_section(ui, &ctx, lang);
+                ui.add_space(12.0);
+                self.published_section(ui, &ctx, lang);
                 self.details_section(ui, lang);
             });
         });
@@ -440,6 +588,12 @@ impl eframe::App for App {
         while let Ok((name, result)) = self.rx.try_recv() {
             self.win.finish_launch(&name, result);
         }
+        while let Ok(work) = self.work_rx.try_recv() {
+            match work {
+                Work::Checked(rows) => self.win.finish_check(rows),
+                Work::Installed(result) => self.win.finish_install(result),
+            }
+        }
         if ctx.input(|i| i.modifiers.command && i.key_pressed(egui::Key::O)) {
             self.open_dialog(DialogKind::OpenProject);
         }
@@ -448,6 +602,7 @@ impl eframe::App for App {
         self.recent_panel(ui);
         self.centre(ui);
         self.dialog_window(&ctx);
+        self.confirm_window(&ctx);
         self.shot_tick(&ctx);
     }
 }

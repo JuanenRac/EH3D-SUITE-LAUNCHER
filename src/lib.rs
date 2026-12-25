@@ -14,12 +14,16 @@ pub mod cli_text;
 #[cfg(feature = "gui")]
 pub mod gui;
 pub mod history;
+pub mod install;
 pub mod lang;
 pub mod launch;
 pub mod limit;
 pub mod project;
 pub mod recent;
 pub mod registry;
+pub mod releases;
 pub mod settings;
 pub mod shot;
+pub mod sshsig;
+pub mod store;
 pub mod window;

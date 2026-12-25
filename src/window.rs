@@ -18,6 +18,7 @@ use crate::project::{self, Project};
 use crate::recent;
 use crate::registry::{discover_with_limit, find_binary, is_known, Module};
 use crate::settings::Settings;
+use crate::store::Store;
 use std::path::{Path, PathBuf};
 
 /// The repository of this program: the window does not start itself (the file it would find is the command line).
@@ -131,6 +132,20 @@ pub enum Status {
     },
     BadSettings(String),
     NeedFileName,
+    /// The switch of the network is off (`file` is where it is turned on).
+    UpdatesOff(String),
+    Checking,
+    Checked {
+        newer: usize,
+    },
+    Installing {
+        name: String,
+    },
+    Installed {
+        name: String,
+        version: String,
+        dir: String,
+    },
 }
 
 impl Status {
@@ -192,6 +207,14 @@ impl Status {
             }
             Status::BadSettings(why) => fill(Msg::BadSettings.tr(lang), &[why.as_str()]),
             Status::NeedFileName => Msg::NeedFileName.tr(lang).to_string(),
+            Status::UpdatesOff(file) => fill(Msg::UpdatesOff.tr(lang), &[file.as_str()]),
+            Status::Checking => Msg::Checking.tr(lang).to_string(),
+            Status::Checked { newer } => fill(Msg::CheckDone.tr(lang), &[n(*newer).as_str()]),
+            Status::Installing { name } => fill(Msg::Installing.tr(lang), &[name.as_str()]),
+            Status::Installed { name, version, dir } => fill(
+                Msg::InstallDone.tr(lang),
+                &[name.as_str(), version.as_str(), dir.as_str()],
+            ),
         }
     }
 
@@ -207,6 +230,7 @@ impl Status {
                 | Status::Busy { .. }
                 | Status::BadSettings(_)
                 | Status::NeedFileName
+                | Status::UpdatesOff(_)
         )
     }
 }
@@ -264,6 +288,8 @@ pub struct Window {
     pub with_project: bool,
     /// The programs that are running now.
     pub running: Vec<String>,
+    /// The published versions and the installed programs.
+    pub store: Store,
     /// True in the window of a picture: nothing is read from or written to the files of the person (no `launcher.cfg`, no recent projects).
     ephemeral: bool,
     /// The folder of the programs of the window of a picture, taken from its arguments and not from `launcher.cfg`.
@@ -278,6 +304,7 @@ impl Window {
             Err(e) => (Settings::default(), Some(e)),
         };
         let lang = settings.language.unwrap_or_else(Lang::from_env);
+        let online = settings.check_updates;
         let mut w = Window {
             lang,
             settings,
@@ -294,6 +321,7 @@ impl Window {
             show_all: false,
             with_project: true,
             running: Vec::new(),
+            store: Store::new(online),
             ephemeral: false,
             fixed_workspace: None,
         };
@@ -323,6 +351,7 @@ impl Window {
             show_all: false,
             with_project: true,
             running: Vec::new(),
+            store: Store::new(false),
             ephemeral: true,
             fixed_workspace: workspace,
         };
@@ -354,6 +383,7 @@ impl Window {
                 )
             })
         } else {
+            self.read_installed();
             self.recent =
                 recent::load_with_limit(&self.recent_path(), self.settings.max_file_bytes());
             configured_workspace(&self.data_dir, self.lang.code())
@@ -806,6 +836,11 @@ impl Window {
                 return None;
             }
         };
+        self.job(module.name, bin)
+    }
+
+    /// The job that starts `bin` with the open project, once the folder of an archive project has been saved.
+    pub(crate) fn job(&mut self, name: String, bin: PathBuf) -> Option<LaunchJob> {
         // the programs of the suite read the archive, so it has to hold what the folder holds
         let archive = self
             .project
@@ -821,13 +856,11 @@ impl Window {
             .filter(|_| self.with_project)
             .map(|p| p.path().to_string_lossy().into_owned())
             .collect();
-        self.running.push(module.name.clone());
+        self.running.push(name.clone());
         self.details.clear();
-        self.status = Status::Running {
-            name: module.name.clone(),
-        };
+        self.status = Status::Running { name: name.clone() };
         Some(LaunchJob {
-            name: module.name,
+            name,
             bin,
             args,
             policy: self.settings.policy(),

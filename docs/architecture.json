@@ -2,7 +2,7 @@
   "repo": "EH3D-SUITE-LAUNCHER",
   "ecosystem": "eh3d",
   "tagline": "Finds the programs of the suite, starts them and keeps the project file.",
-  "description": "EH3D-SUITE-LAUNCHER is a Rust library and command line that read the manifests of the repositories of the suite, start their programs (again when they fail) and keep the list of recent projects and the project file. Built with the gui feature it also has a window (egui) with the recent projects, the files of the open project, the programs of the suite and a button to start each one.",
+  "description": "EH3D-SUITE-LAUNCHER is a Rust library and command line that read the manifests of the repositories of the suite, start their programs (again when they fail) and keep the list of recent projects and the project file. Built with the gui feature it also has a window (egui) with the recent projects, the files of the open project, the programs of the suite and a button to start each one. When the check is turned on (off by default) it also shows the published versions and installs a release after checking its signed record.",
   "columns": [
     "WHO USES IT",
     "THIS REPOSITORY",
@@ -88,6 +88,21 @@
         "src/lang.rs::pub enum Lang",
         "src/browse.rs::pub struct Browser",
         "src/gui.rs::pub fn run"
+      ]
+    },
+    {
+      "id": "releases",
+      "column": 1,
+      "level": "tested",
+      "title": "releases and install",
+      "lines": [
+        "published versions, signed",
+        "record checked, installed",
+        "when you say yes"
+      ],
+      "code": [
+        "src/releases.rs::pub fn signed_package",
+        "src/install.rs::pub fn install"
       ]
     },
     {
