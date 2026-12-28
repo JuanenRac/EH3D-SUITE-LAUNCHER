@@ -14,6 +14,7 @@ The hub of the suite: every repository says what it is in its `eh3d.project.json
 * Writes and saves the archive project (only its branch `manufacturing/`), never over a job another program changed unless asked.
 * Writes and reads the project file with the name, the files of the job with their kind and SHA-256 and the work zero, refuses a path that leaves the project and migrates the first format.
 * When the check is turned on (off by default), shows the published versions and installs a release after checking its signed record; lists and starts what it installed.
+* For a `.eh3d` project, with no server: lists its branches of manufacture, writes a signed package for a factory by profile, signs the project and imports the results that come back.
 * Keeps the last ten projects, without repeats, and notices a changed or missing file of a project when it verifies.
 * Reads manifests and lists only within a size limit, and shows all of this in a window (built with `--features gui`) in eight languages.
 
@@ -23,7 +24,7 @@ The hub of the suite: every repository says what it is in its `eh3d.project.json
 * No discovery of the machines of the workshop on the network yet (see `NOT_YET.md`).
 * No update by itself: the check of the published versions and every installation are asked for by a person; the server and its nodes are updated by the updater of the suite.
 * No installer is run and no installed file is replaced.
-* No change of the other branches of an archive: they belong to the programs that wrote them.
+* No change of the design branches of an archive: they belong to the programs that wrote them. Local manufacture only imports results into `production` and signs the project.
 * No claim that anything was proven on a workshop machine: the evidence of every capability is `simulator` or `host-test`.
 
 ## Where it sits
@@ -31,7 +32,7 @@ The hub of the suite: every repository says what it is in its `eh3d.project.json
 * **It reads:** the `eh3d.project.json` of the repositories next to it, `Cargo.toml` of a program for its binary name, the project files, the list of recent projects and its settings file (`launcher.cfg`).
 * **It writes:** the project file and the list of recent projects, through a temporary file; it never writes to a manifest or to the files of a job.
 * **It is read by:** nothing reads it: it starts the other programs of the suite, which exchange work through files or through the server and never depend on each other.
-* **It depends on:** nothing of the suite at build time; at run time it looks for the programs built next to it.
+* **It depends on:** the shared crates of EH3D-COMMON at build time; at run time it looks for the programs built next to it.
 
 ## What it never decides
 

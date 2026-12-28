@@ -24,7 +24,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**Verificação de honestidade - o que funciona hoje:** uma biblioteca Rust e um programa de linha de comandos (`eh3d-launcher`) com 284 testes que correm num computador: encontra os programas da suíte pelos seus manifestos, arranca-os e volta a arrancá-los se falharem, guarda os projetos recentes e escreve e verifica o ficheiro de projeto com o SHA-256 de cada ficheiro. Uma janela (`eh3d-launcher-gui`, compilada com a funcionalidade `gui`) está escrita e a sua lógica está testada, mas não foi vista num ecrã; nada foi experimentado numa máquina e nada foi verificado com uma coleção de ficheiros reais.
+**Verificação de honestidade - o que funciona hoje:** uma biblioteca Rust e um programa de linha de comandos (`eh3d-launcher`) com 290 testes que correm num computador: encontra os programas da suíte pelos seus manifestos, arranca-os e volta a arrancá-los se falharem, guarda os projetos recentes e escreve e verifica o ficheiro de projeto com o SHA-256 de cada ficheiro. Uma janela (`eh3d-launcher-gui`, compilada com a funcionalidade `gui`) está escrita e a sua lógica está testada, mas não foi vista num ecrã; nada foi experimentado numa máquina e nada foi verificado com uma coleção de ficheiros reais.
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Versão | `0.1.6` |
 | Maturidade | Funcional |
-| Testes | 284 |
+| Testes | 290 |
 | Tecnologias | Rust |
 | Em hardware real | Não experimentado: nada disto correu numa máquina |
 
@@ -53,7 +53,7 @@ Cada linha é uma parte deste repositório e a luz diz até onde chega hoje. É 
 |---|---|---|
 | Núcleo | 🟡 | encontra os programas da suíte pelos seus manifestos, arranca-os e volta a arrancá-los se falharem, guarda os projetos recentes e escreve e verifica o ficheiro de projeto com o SHA-256 de cada ficheiro; testado num computador com entradas normais e danificadas, não com uma coleção de ficheiros reais. |
 | Linha de comandos | 🟡 | `eh3d-launcher` executa as mesmas funções da biblioteca e imprime o resultado; cada erro volta como mensagem e código de saída diferente de zero. |
-| Testes | 🟡 | 284 testes passam (`cargo test`), com casos normais, casos-limite e entradas danificadas, e um programa simulado que falha, é iniciado de novo, espera mais de cada vez e acaba abandonado. |
+| Testes | 🟡 | 290 testes passam (`cargo test`), com casos normais, casos-limite e entradas danificadas, e um programa simulado que falha, é iniciado de novo, espera mais de cada vez e acaba abandonado. |
 | Segurança | 🟡 | Rust seguro e simples (`forbid(unsafe_code)`): nada entra em pânico com os ficheiros recebidos e um valor mau é um erro com o seu motivo; sem revisão independente. |
 | Janela | 🟠 | Escrita (egui, `--features gui`, programa `eh3d-launcher-gui`): os projetos recentes, abrir ou criar um projeto, adicionar e remover os seus ficheiros com as verificações da linha de comandos e os programas da suíte com um botão para iniciar cada um; a sua lógica está testada, mas ainda não foi vista num ecrã. Também guarda um projeto em arquivo, mostra o seu histórico e retira entradas da lista de recentes. |
 | Hardware real | 🔴 | Não experimentado: nada disto foi executado numa máquina. |
@@ -66,6 +66,7 @@ Cada linha é uma parte deste repositório e a luz diz até onde chega hoje. É 
 * **O lançador** (`src/launch.rs`): arranca um programa da suíte e, se terminar com erro, volta a arrancá-lo até duas vezes com uma espera que duplica; um programa que termina bem é deixado em paz.
 * **O ficheiro de projeto** (`src/project.rs`, `.eh3dlist`): o nome, os ficheiros do trabalho com o seu tipo e SHA-256 e o zero de trabalho; ao ler recusa caminhos que saem do projeto e migra o primeiro formato. Um zero de trabalho que não sejam dois números é recusado e o ficheiro fica como está. **Projetos recentes** (`src/recent.rs`) guarda os dez últimos.
 * **O projeto como arquivo** (`src/archive.rs`, `.eh3d`): o projeto com os seus ficheiros. `new-project` escreve-o, `add-layer` e `remove-layer` guardam-no de imediato (um ficheiro de outra pasta é primeiro copiado para a pasta de trabalho `NAME_files`) e `save` escreve essa pasta apenas no ramo `manufacturing/`, mantendo o que o arquivo diz de cada ficheiro e todos os outros ramos. Um ficheiro alterado pede `--accept-changes`, um trabalho alterado entretanto por outro programa não é substituído sem `--replace-job`, e `verify` e `info` dizem se a pasta e o arquivo contêm o mesmo trabalho. O histórico (`src/history.rs`) é guardado junto aos projetos recentes.
+* **Fabrico local, sem servidor** (`src/fabrication.rs`): para um projeto `.eh3d`, os seus ramos de fabrico, um pacote novo e assinado para a fábrica conforme o perfil, a assinatura do projeto e a importação dos resultados devolvidos, com `eh3d-launcher fabrication ...` ou a secção da janela. Os passos são os do `eh3d-project` do EH3D-COMMON e dão os mesmos bytes. Nada é escrito sem ter sido mostrado antes; experimentado apenas com projetos inventados, não com uma fábrica.
 * **Procura e reinício:** o binário de um programa encontra-se pelo nome `[[bin]]` do seu `Cargo.toml` (`eh3d-camdebug`, `eh3d-pnp`...), e um programa que o operador terminou de propósito (um sinal) ou que recusou os seus argumentos (código de saída 1 ou 2) não é reiniciado: só uma falha grave é.
 * **A janela** (`src/window.rs`, `src/gui.rs`; `--features gui`, programa `eh3d-launcher-gui`): os projetos recentes, abrir ou criar um projeto, adicionar e remover os seus ficheiros com as mesmas verificações de `add-layer` e os programas da suíte com um botão que inicia cada um com o projeto. O estado, as ações, as definições e as palavras são código simples com testes; o desenho é fino. Escrita, ainda não vista num ecrã.
 
@@ -123,6 +124,11 @@ eh3d-launcher history [PROJECT]                  what was done with the projects
 eh3d-launcher updates                            the published versions of the programs (needs check_updates = on)
 eh3d-launcher installed                          the programs installed from the releases
 eh3d-launcher install NAME [--yes]               install the latest release, checked against its signed record
+eh3d-launcher fabrication list FILE.eh3d         the branches of manufacture of a project
+eh3d-launcher fabrication profiles               the profiles of a package for manufacture
+eh3d-launcher fabrication export FILE OUT --profile NAME [--key KEYFILE] [--yes]   a signed package for a factory
+eh3d-launcher fabrication sign FILE --key KEYFILE   sign the whole project
+eh3d-launcher fabrication import FILE RESULTS [--pubkey KEY.pub | --accept-unsigned] [--yes]   import the results of a factory
 eh3d-launcher help                               the help, also --help or -h after a command
 eh3d-launcher-gui [--shot FILE.png ...]          the window (a build with --features gui)
 ```
@@ -139,6 +145,7 @@ Precisa de uma cadeia de ferramentas Rust estável (1.95 ou mais recente). O rep
 cargo build --release
 cargo test
 cargo run --release -- list --workspace ..
+cargo run --release -- fabrication profiles
 # a janela (precisa da funcionalidade gui)
 cargo build --release --features gui
 cargo run --release --features gui --bin eh3d-launcher-gui
@@ -149,7 +156,7 @@ Para tirar uma captura da janela sem a abrir à mão, execute-o com `--shot FICH
 
 ## 🧪 Testes
 
-O conjunto tem 284 testes (`cargo test`, executados em Windows e Linux no CI). Verificam os casos normais, os casos-limite e as entradas danificadas: ficheiros vazios, lixo e ficheiros cortados nunca provocam pânico. O CI executa ainda `cargo fmt --check`, `cargo clippy` (também com `--features gui`) com avisos como erros e `python -I tools/ci_validate.py`.
+O conjunto tem 290 testes (`cargo test`, executados em Windows e Linux no CI). Verificam os casos normais, os casos-limite e as entradas danificadas: ficheiros vazios, lixo e ficheiros cortados nunca provocam pânico. O CI executa ainda `cargo fmt --check`, `cargo clippy` (também com `--features gui`) com avisos como erros e `python -I tools/ci_validate.py`.
 
 ## 🏗️ Compilação e publicação
 
@@ -174,6 +181,10 @@ EH3D-SUITE-LAUNCHER/
 │   ├── archive.rs                               um projeto e os seus ficheiros empacotados num arquivo .eh3d e desempacotados
 │   ├── browse.rs                                a lista de ficheiros da janela que abre um ficheiro
 │   ├── cli_text.rs                              a ajuda e as frases da linha de comandos nos oito idiomas
+│   ├── fab_cli.rs                               os comandos fabrication da linha de comandos
+│   ├── fab_text.rs                              as frases do fabrico local nos oito idiomas
+│   ├── fab_window.rs                            a secção de fabrico local da janela, sem ecrã
+│   ├── fabrication.rs                           fabrico local: ramos, pacote por perfil, assinatura e resultados
 │   ├── gui.rs                                   a janela (egui, com a funcionalidade gui): desenha o estado e transmite o que a pessoa faz
 │   ├── gui_main.rs                              a janela como programa à parte, sem consola no Windows
 │   ├── history.rs                               o que foi feito com os projetos, o mais recente primeiro
@@ -193,6 +204,7 @@ EH3D-SUITE-LAUNCHER/
 │   ├── store.rs                                 a parte da janela sobre versões publicadas e programas instalados
 │   └── window.rs                                o estado da janela sem ecrã: programas, projetos, ficheiros e arranque
 ├── tests/
+│   ├── fabrication.rs                           testes do fabrico local, contra o eh3d-project quando indicado
 │   ├── launcher.rs                              testes da biblioteca e da linha de comandos
 │   ├── project_archive.rs                       testes do projeto em arquivo, do histórico e da linha de comandos
 │   ├── releases.rs                              testes das versões publicadas e da instalação, contra um servidor deste computador

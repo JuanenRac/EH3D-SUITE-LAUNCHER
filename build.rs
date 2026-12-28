@@ -9,8 +9,22 @@
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed=images/brand/icon.ico");
+    project_tool_version();
     #[cfg(windows)]
     embed();
+}
+
+/// The version of `eh3d-project` of the EH3D-COMMON beside this repository (`fabrication::PROJECT_TOOL_VERSION`).
+fn project_tool_version() {
+    let manifest = "../EH3D-COMMON/crates/project/Cargo.toml";
+    println!("cargo:rerun-if-changed={manifest}");
+    let text = std::fs::read_to_string(manifest)
+        .expect("EH3D-COMMON has to be beside this repository (crates/project/Cargo.toml)");
+    let version = text
+        .lines()
+        .find_map(|l| l.strip_prefix("version = \"")?.strip_suffix('"'))
+        .expect("the manifest of eh3d-project states its version");
+    println!("cargo:rustc-env=EH3D_PROJECT_VERSION={version}");
 }
 
 #[cfg(windows)]

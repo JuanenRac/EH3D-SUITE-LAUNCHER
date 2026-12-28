@@ -9,6 +9,7 @@
 
 use eh3d_suite_launcher::archive::{self, Allow, Problem};
 use eh3d_suite_launcher::cli_text::{help, syntax, Say, EXIT_FAILURE, EXIT_USAGE};
+use eh3d_suite_launcher::fab_cli;
 use eh3d_suite_launcher::history::{self, Action};
 use eh3d_suite_launcher::install::{self, Installed};
 use eh3d_suite_launcher::lang::{fill, Lang, Msg as Word};
@@ -187,6 +188,13 @@ fn run(mut args: Vec<String>) -> Result<(), Fail> {
             installed_command(lang)
         }
         "install" => install_command(a),
+        "fabrication" => fab_cli::run(a.rest, lang).map_err(|f| {
+            if f.usage {
+                Fail::Usage(f.why)
+            } else {
+                Fail::Work(f.why)
+            }
+        }),
         "new-project" => {
             let args = a.exactly(2)?;
             let (file, name) = (&args[0], &args[1]);

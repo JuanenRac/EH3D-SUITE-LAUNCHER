@@ -24,7 +24,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**Vérification d'honnêteté - ce qui fonctionne aujourd'hui :** une bibliothèque Rust et un programme en ligne de commande (`eh3d-launcher`) avec 284 tests exécutés sur un ordinateur : trouve les programmes de la suite par leurs manifestes, les lance et les relance en cas d'échec, garde les projets récents et écrit et vérifie le fichier de projet avec le SHA-256 de chaque fichier. Une fenêtre (`eh3d-launcher-gui`, compilée avec la fonctionnalité `gui`) est écrite et sa logique est testée, mais elle n'a pas été regardée sur un écran ; rien n'a été essayé sur une machine et rien n'a été vérifié sur une collection de fichiers réels.
+**Vérification d'honnêteté - ce qui fonctionne aujourd'hui :** une bibliothèque Rust et un programme en ligne de commande (`eh3d-launcher`) avec 290 tests exécutés sur un ordinateur : trouve les programmes de la suite par leurs manifestes, les lance et les relance en cas d'échec, garde les projets récents et écrit et vérifie le fichier de projet avec le SHA-256 de chaque fichier. Une fenêtre (`eh3d-launcher-gui`, compilée avec la fonctionnalité `gui`) est écrite et sa logique est testée, mais elle n'a pas été regardée sur un écran ; rien n'a été essayé sur une machine et rien n'a été vérifié sur une collection de fichiers réels.
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Version | `0.1.6` |
 | Maturité | Fonctionnel |
-| Tests | 284 |
+| Tests | 290 |
 | Pile technique | Rust |
 | Sur du matériel réel | Non essayé : rien ici n'a fonctionné sur une machine |
 
@@ -53,7 +53,7 @@ Chaque ligne est une partie de ce dépôt et le feu dit où elle en est aujourd'
 |---|---|---|
 | Cœur | 🟡 | trouve les programmes de la suite par leurs manifestes, les lance et les relance en cas d'échec, garde les projets récents et écrit et vérifie le fichier de projet avec le SHA-256 de chaque fichier ; testé sur un ordinateur avec des entrées normales et abîmées, pas avec une collection de fichiers réels. |
 | Ligne de commande | 🟡 | `eh3d-launcher` exécute les mêmes fonctions que la bibliothèque et affiche le résultat ; chaque erreur revient sous forme de message et de code de sortie non nul. |
-| Tests | 🟡 | 284 tests passent (`cargo test`), avec des cas normaux, des cas limites et des entrées abîmées, et un programme simulé qui plante, est relancé, attend plus longtemps à chaque fois et finit abandonné. |
+| Tests | 🟡 | 290 tests passent (`cargo test`), avec des cas normaux, des cas limites et des entrées abîmées, et un programme simulé qui plante, est relancé, attend plus longtemps à chaque fois et finit abandonné. |
 | Sécurité | 🟡 | Rust sûr et simple (`forbid(unsafe_code)`) : rien ne panique sur les fichiers reçus et une mauvaise valeur est une erreur avec sa raison ; pas de revue indépendante. |
 | Fenêtre | 🟠 | Écrite (egui, `--features gui`, programme `eh3d-launcher-gui`) : les projets récents, ouvrir ou créer un projet, ajouter et retirer ses fichiers avec les vérifications de la ligne de commande, et les programmes de la suite avec un bouton pour lancer chacun ; sa logique est testée, mais elle n'a pas encore été regardée sur un écran. Elle enregistre aussi un projet en archive, affiche son historique et retire des entrées de la liste des projets récents. |
 | Matériel réel | 🔴 | Non essayé : rien ici n'a été exécuté sur une machine. |
@@ -66,6 +66,7 @@ Chaque ligne est une partie de ce dépôt et le feu dit où elle en est aujourd'
 * **Le lanceur** (`src/launch.rs`) : lance un programme de la suite et, s'il se termine en erreur, le relance jusqu'à deux fois avec une attente qui double ; un programme qui se termine bien est laissé tranquille.
 * **Le fichier de projet** (`src/project.rs`, `.eh3dlist`) : le nom, les fichiers du travail avec leur type et SHA-256 et le zéro de travail ; à la lecture il refuse les chemins qui sortent du projet et migre le premier format. Un zéro pièce qui n'est pas formé de deux nombres est refusé et le fichier reste tel quel. **Projets récents** (`src/recent.rs`) garde les dix derniers.
 * **Le projet en archive** (`src/archive.rs`, `.eh3d`) : le projet avec ses fichiers. `new-project` l'écrit, `add-layer` et `remove-layer` l'enregistrent aussitôt (un fichier d'un autre dossier est d'abord copié dans le dossier de travail `NAME_files`) et `save` réécrit ce dossier dans la seule branche `manufacturing/`, en gardant ce que l'archive dit de chaque fichier et toutes les autres branches. Un fichier modifié demande `--accept-changes`, un travail changé depuis par un autre programme n'est pas écrasé sans `--replace-job`, et `verify` et `info` disent si le dossier et l'archive contiennent le même travail. L'historique (`src/history.rs`) est conservé à côté des projets récents.
+* **Fabrication locale, sans serveur** (`src/fabrication.rs`) : pour un projet `.eh3d`, ses branches de fabrication, un nouveau paquet signé pour l'usine selon le profil, la signature du projet et l'import des résultats renvoyés, avec `eh3d-launcher fabrication ...` ou la section de la fenêtre. Les étapes sont celles d'`eh3d-project` d'EH3D-COMMON et donnent les mêmes octets. Rien n'est écrit sans avoir été montré ; essayé seulement avec des projets inventés, pas avec une usine.
 * **Recherche et relance :** le binaire d'un programme est trouvé par le nom `[[bin]]` de son `Cargo.toml` (`eh3d-camdebug`, `eh3d-pnp`...), et un programme que l'opérateur a arrêté volontairement (un signal) ou qui a refusé ses arguments (code de sortie 1 ou 2) n'est pas relancé : seul un plantage l'est.
 * **La fenêtre** (`src/window.rs`, `src/gui.rs` ; `--features gui`, programme `eh3d-launcher-gui`) : les projets récents, ouvrir ou créer un projet, ajouter et retirer ses fichiers avec les mêmes vérifications que `add-layer`, et les programmes de la suite avec un bouton qui lance chacun avec le projet. L'état, les actions, les réglages et les mots sont du code simple avec des tests ; le dessin est mince. Écrite, pas encore vue sur un écran.
 
@@ -123,6 +124,11 @@ eh3d-launcher history [PROJECT]                  what was done with the projects
 eh3d-launcher updates                            the published versions of the programs (needs check_updates = on)
 eh3d-launcher installed                          the programs installed from the releases
 eh3d-launcher install NAME [--yes]               install the latest release, checked against its signed record
+eh3d-launcher fabrication list FILE.eh3d         the branches of manufacture of a project
+eh3d-launcher fabrication profiles               the profiles of a package for manufacture
+eh3d-launcher fabrication export FILE OUT --profile NAME [--key KEYFILE] [--yes]   a signed package for a factory
+eh3d-launcher fabrication sign FILE --key KEYFILE   sign the whole project
+eh3d-launcher fabrication import FILE RESULTS [--pubkey KEY.pub | --accept-unsigned] [--yes]   import the results of a factory
 eh3d-launcher help                               the help, also --help or -h after a command
 eh3d-launcher-gui [--shot FILE.png ...]          the window (a build with --features gui)
 ```
@@ -139,6 +145,7 @@ Il faut une chaîne d'outils Rust stable (1.95 ou plus récente). Le dépôt EH3
 cargo build --release
 cargo test
 cargo run --release -- list --workspace ..
+cargo run --release -- fabrication profiles
 # la fenêtre (demande la fonctionnalité gui)
 cargo build --release --features gui
 cargo run --release --features gui --bin eh3d-launcher-gui
@@ -149,7 +156,7 @@ Pour prendre une capture de la fenêtre sans l'ouvrir à la main, lancez-la avec
 
 ## 🧪 Tests
 
-La suite compte 284 tests (`cargo test`, exécutés sous Windows et Linux dans le CI). Ils vérifient les cas normaux, les cas limites et les entrées abîmées : fichiers vides, bruit et fichiers coupés ne font jamais paniquer. Le CI exécute aussi `cargo fmt --check`, `cargo clippy` (aussi avec `--features gui`) avec les avertissements comme erreurs et `python -I tools/ci_validate.py`.
+La suite compte 290 tests (`cargo test`, exécutés sous Windows et Linux dans le CI). Ils vérifient les cas normaux, les cas limites et les entrées abîmées : fichiers vides, bruit et fichiers coupés ne font jamais paniquer. Le CI exécute aussi `cargo fmt --check`, `cargo clippy` (aussi avec `--features gui`) avec les avertissements comme erreurs et `python -I tools/ci_validate.py`.
 
 ## 🏗️ Compilation et publication
 
@@ -174,6 +181,10 @@ EH3D-SUITE-LAUNCHER/
 │   ├── archive.rs                               un projet et ses fichiers empaquetés dans une archive .eh3d et dépaquetés
 │   ├── browse.rs                                la liste des fichiers de la fenêtre d'ouverture d'un fichier
 │   ├── cli_text.rs                              l'aide et les phrases de la ligne de commande dans les huit langues
+│   ├── fab_cli.rs                               les commandes fabrication de la ligne de commande
+│   ├── fab_text.rs                              les phrases de la fabrication locale dans les huit langues
+│   ├── fab_window.rs                            la section fabrication locale de la fenêtre, sans écran
+│   ├── fabrication.rs                           fabrication locale : branches, paquet par profil, signature et résultats
 │   ├── gui.rs                                   la fenêtre (egui, avec la fonctionnalité gui) : dessine l'état et transmet ce que fait la personne
 │   ├── gui_main.rs                              la fenêtre comme programme à part, sans console sous Windows
 │   ├── history.rs                               ce qui a été fait avec les projets, le plus récent d'abord
@@ -193,6 +204,7 @@ EH3D-SUITE-LAUNCHER/
 │   ├── store.rs                                 la partie de la fenêtre sur les versions publiées et les programmes installés
 │   └── window.rs                                l'état de la fenêtre sans écran : programmes, projets, fichiers et lancement
 ├── tests/
+│   ├── fabrication.rs                           tests de la fabrication locale, face à eh3d-project s'il est indiqué
 │   ├── launcher.rs                              tests de la bibliothèque et de la ligne de commande
 │   ├── project_archive.rs                       tests du projet en archive, de l'historique et de la ligne de commande
 │   ├── releases.rs                              tests des versions publiées et de l'installation, contre un serveur de cet ordinateur

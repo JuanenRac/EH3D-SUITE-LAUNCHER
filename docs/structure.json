@@ -67,6 +67,58 @@
           }
         },
         {
+          "name": "fab_cli.rs",
+          "desc": {
+            "en": "the fabrication commands of the command line",
+            "es": "las órdenes fabrication de la línea de comandos",
+            "de": "die fabrication-Befehle der Befehlszeile",
+            "fr": "les commandes fabrication de la ligne de commande",
+            "it": "i comandi fabrication della riga di comando",
+            "ja": "コマンドラインの fabrication コマンド",
+            "zh": "命令行的 fabrication 命令",
+            "pt": "os comandos fabrication da linha de comandos"
+          }
+        },
+        {
+          "name": "fab_text.rs",
+          "desc": {
+            "en": "the sentences of local manufacture in the eight languages",
+            "es": "las frases de la fabricación local en los ocho idiomas",
+            "de": "die Sätze der lokalen Fertigung in den acht Sprachen",
+            "fr": "les phrases de la fabrication locale dans les huit langues",
+            "it": "le frasi della fabbricazione locale nelle otto lingue",
+            "ja": "ローカル製造の文（8 言語）",
+            "zh": "本地制造的语句（八种语言）",
+            "pt": "as frases do fabrico local nos oito idiomas"
+          }
+        },
+        {
+          "name": "fab_window.rs",
+          "desc": {
+            "en": "the section of local manufacture of the window, no screen needed",
+            "es": "la sección de fabricación local de la ventana, sin pantalla",
+            "de": "der Abschnitt lokale Fertigung des Fensters, ohne Bildschirm",
+            "fr": "la section fabrication locale de la fenêtre, sans écran",
+            "it": "la sezione fabbricazione locale della finestra, senza schermo",
+            "ja": "ウィンドウのローカル製造の区画（画面不要）",
+            "zh": "窗口的本地制造区域（无需屏幕）",
+            "pt": "a secção de fabrico local da janela, sem ecrã"
+          }
+        },
+        {
+          "name": "fabrication.rs",
+          "desc": {
+            "en": "local manufacture: branches, package by profile, signature and results",
+            "es": "fabricación local: ramas, paquete por perfil, firma y resultados",
+            "de": "lokale Fertigung: Zweige, Paket je Profil, Signatur und Ergebnisse",
+            "fr": "fabrication locale : branches, paquet par profil, signature et résultats",
+            "it": "fabbricazione locale: rami, pacchetto per profilo, firma e risultati",
+            "ja": "ローカル製造：ブランチ、プロファイル別パッケージ、署名、結果",
+            "zh": "本地制造：分支、按配置文件打包、签名和结果",
+            "pt": "fabrico local: ramos, pacote por perfil, assinatura e resultados"
+          }
+        },
+        {
           "name": "gui.rs",
           "desc": {
             "en": "the window (egui, with the gui feature): draws the state and passes on what the person does",
@@ -307,6 +359,19 @@
       "span": 3,
       "accent": "d",
       "rows": [
+        {
+          "name": "fabrication.rs",
+          "desc": {
+            "en": "tests of local manufacture, against eh3d-project when it is named",
+            "es": "pruebas de la fabricación local, contra eh3d-project si se indica",
+            "de": "Tests der lokalen Fertigung, gegen eh3d-project falls angegeben",
+            "fr": "tests de la fabrication locale, face à eh3d-project s'il est indiqué",
+            "it": "test della fabbricazione locale, contro eh3d-project se indicato",
+            "ja": "ローカル製造のテスト（指定があれば eh3d-project と比較）",
+            "zh": "本地制造测试（指定时与 eh3d-project 对比）",
+            "pt": "testes do fabrico local, contra o eh3d-project quando indicado"
+          }
+        },
         {
           "name": "launcher.rs",
           "desc": {

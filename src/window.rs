@@ -9,6 +9,7 @@
 
 use crate::archive::{self, Allow, Problem};
 use crate::browse::{self, Browser};
+use crate::fab_window::{FabPanel, PickField};
 use crate::history::{self, Action};
 use crate::lang::{fill, Lang, Msg};
 use crate::launch::{
@@ -123,6 +124,8 @@ pub enum Status {
     },
     /// The message of the library, as it is (it may already be in the language of the person).
     Failed(String),
+    /// A sentence of local manufacture, already in the language of the person.
+    Said(String),
     NoProjectOpen,
     Busy {
         name: String,
@@ -200,6 +203,7 @@ impl Status {
                 )
             }
             Status::Failed(why) => fill(Msg::Failed.tr(lang), &[why.as_str()]),
+            Status::Said(sentence) => sentence.clone(),
             Status::NoProjectOpen => Msg::NoProjectOpen.tr(lang).to_string(),
             Status::Busy { name } => fill(Msg::Busy.tr(lang), &[name.as_str()]),
             Status::Refreshed { programs } => {
@@ -241,6 +245,8 @@ pub enum DialogKind {
     OpenProject,
     NewProject,
     AddLayer,
+    /// A file for a field of local manufacture.
+    Pick(PickField),
 }
 
 /// The dialog that opens a project, asks for the file and the name of a new one, or adds a file to the open project.
@@ -290,6 +296,8 @@ pub struct Window {
     pub running: Vec<String>,
     /// The published versions and the installed programs.
     pub store: Store,
+    /// The section of local manufacture.
+    pub fab: FabPanel,
     /// True in the window of a picture: nothing is read from or written to the files of the person (no `launcher.cfg`, no recent projects).
     ephemeral: bool,
     /// The folder of the programs of the window of a picture, taken from its arguments and not from `launcher.cfg`.
@@ -322,6 +330,7 @@ impl Window {
             with_project: true,
             running: Vec::new(),
             store: Store::new(online),
+            fab: FabPanel::default(),
             ephemeral: false,
             fixed_workspace: None,
         };
@@ -352,6 +361,7 @@ impl Window {
             with_project: true,
             running: Vec::new(),
             store: Store::new(false),
+            fab: FabPanel::default(),
             ephemeral: true,
             fixed_workspace: workspace,
         };
@@ -451,6 +461,10 @@ impl Window {
             DialogKind::OpenProject => Browser::new(folder, &OPEN_EXTENSIONS, false),
             DialogKind::NewProject => Browser::new(folder, &PROJECT_EXTENSIONS, false),
             DialogKind::AddLayer => Browser::new(folder, &LAYER_EXTENSIONS, true),
+            DialogKind::Pick(PickField::Results) => {
+                Browser::new(folder, &[archive::ARCHIVE_EXTENSION], false)
+            }
+            DialogKind::Pick(_) => Browser::new(folder, &[], true),
         };
         Dialog {
             kind,
@@ -466,6 +480,15 @@ impl Window {
         match dialog.kind {
             DialogKind::OpenProject => picked.is_some_and(|p| self.open_project(&p)),
             DialogKind::AddLayer => picked.is_some_and(|p| self.add_layer(&p)),
+            DialogKind::Pick(field) => picked.is_some_and(|p| {
+                let text = p.display().to_string();
+                match field {
+                    PickField::Key => self.fab.key = text,
+                    PickField::Results => self.fab.results = text,
+                    PickField::PublicKey => self.fab.pubkey = text,
+                }
+                true
+            }),
             DialogKind::NewProject => {
                 let name = dialog.file_name.trim();
                 if name.is_empty() {

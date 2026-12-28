@@ -11,6 +11,10 @@
 pub mod archive;
 pub mod browse;
 pub mod cli_text;
+pub mod fab_cli;
+pub mod fab_text;
+pub mod fab_window;
+pub mod fabrication;
 #[cfg(feature = "gui")]
 pub mod gui;
 pub mod history;

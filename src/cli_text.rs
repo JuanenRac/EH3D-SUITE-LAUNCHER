@@ -287,7 +287,7 @@ impl Say {
 }
 
 /// The commands and what each does, in the order of `Lang::ALL`.
-const COMMANDS: [(&str, [&str; 8]); 17] = [
+const COMMANDS: [(&str, [&str; 8]); 22] = [
     (
         "list [--workspace DIR] [--all]",
         [
@@ -497,6 +497,71 @@ const COMMANDS: [(&str, [&str; 8]); 17] = [
         ],
     ),
     (
+        "fabrication list FILE.eh3d",
+        [
+            "the branches of manufacture of a project",
+            "las ramas de fabricación de un proyecto",
+            "die Fertigungszweige eines Projekts",
+            "les branches de fabrication d'un projet",
+            "i rami di fabbricazione di un progetto",
+            "プロジェクトの製造ブランチを表示",
+            "显示项目的制造分支",
+            "os ramos de fabrico de um projeto",
+        ],
+    ),
+    (
+        "fabrication profiles",
+        [
+            "the profiles of a package for manufacture",
+            "los perfiles de un paquete para fabricar",
+            "die Profile eines Fertigungspakets",
+            "les profils d'un paquet de fabrication",
+            "i profili di un pacchetto di fabbricazione",
+            "製造用パッケージのプロファイルを表示",
+            "制造包的配置文件",
+            "os perfis de um pacote para fabrico",
+        ],
+    ),
+    (
+        "fabrication export FILE.eh3d OUT.eh3d --profile NAME [--profile-file FILE] [--include BRANCH] [--exclude BRANCH] [--mark code|cad|origin] [--revision TEXT] [--created TIME] [--key KEYFILE] [--password-stdin] [--sign-branches] [--yes]",
+        [
+            "a new signed package for a factory (without --yes it only shows what leaves; --profile-file in place of --profile)",
+            "un paquete nuevo y firmado para la fábrica (sin --yes solo muestra lo que sale; --profile-file en lugar de --profile)",
+            "ein neues signiertes Paket für die Fertigung (ohne --yes nur die Anzeige; --profile-file statt --profile)",
+            "un nouveau paquet signé pour l'usine (sans --yes il montre seulement ce qui sort ; --profile-file au lieu de --profile)",
+            "un nuovo pacchetto firmato per la fabbrica (senza --yes mostra solo cosa esce; --profile-file al posto di --profile)",
+            "工場向けの署名付き新規パッケージ（--yes なしでは出る内容の表示のみ。--profile の代わりに --profile-file）",
+            "给工厂的新签名包（不加 --yes 时只显示带出内容；可用 --profile-file 代替 --profile）",
+            "um pacote novo e assinado para a fábrica (sem --yes só mostra o que sai; --profile-file em vez de --profile)",
+        ],
+    ),
+    (
+        "fabrication sign FILE.eh3d --key KEYFILE [--password-stdin] [--replace-signature]",
+        [
+            "sign the whole project (a key file is made with eh3d-project keygen)",
+            "firmar el proyecto entero (el archivo de clave se crea con eh3d-project keygen)",
+            "das ganze Projekt signieren (Schlüsseldatei mit eh3d-project keygen)",
+            "signer tout le projet (le fichier de clé se crée avec eh3d-project keygen)",
+            "firmare l'intero progetto (il file della chiave si crea con eh3d-project keygen)",
+            "プロジェクト全体に署名（鍵ファイルは eh3d-project keygen で作成）",
+            "为整个项目签名（密钥文件用 eh3d-project keygen 创建）",
+            "assinar o projeto inteiro (o ficheiro da chave cria-se com eh3d-project keygen)",
+        ],
+    ),
+    (
+        "fabrication import FILE.eh3d RESULTS.eh3d [--pubkey KEY.pub] [--accept-unsigned] [--replace] [--yes]",
+        [
+            "import the results a factory returned (without --yes it only shows them)",
+            "importar los resultados que devuelve la fábrica (sin --yes solo los muestra)",
+            "die Ergebnisse der Fertigung importieren (ohne --yes nur anzeigen)",
+            "importer les résultats renvoyés par l'usine (sans --yes il les montre seulement)",
+            "importare i risultati restituiti dalla fabbrica (senza --yes li mostra soltanto)",
+            "工場から返った結果を取り込む（--yes なしでは表示のみ）",
+            "导入工厂返回的结果（不加 --yes 时只显示）",
+            "importar os resultados devolvidos pela fábrica (sem --yes só os mostra)",
+        ],
+    ),
+    (
         "help",
         [
             "this text (also --help or -h after a command)",
@@ -581,7 +646,10 @@ pub fn syntax(command: &str) -> &'static str {
     COMMANDS
         .iter()
         .map(|(s, _)| *s)
-        .find(|s| s.split(' ').next() == Some(command))
+        .find(|s| {
+            s.strip_prefix(command)
+                .is_some_and(|rest| rest.is_empty() || rest.starts_with(' '))
+        })
         .unwrap_or("help")
 }
 
