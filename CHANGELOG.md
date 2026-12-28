@@ -8,6 +8,10 @@ All notable changes to this project are documented here.
 
 - **Results without a verified signature are always refused** when they are imported: the option `--accept-unsigned` and the box of the window are gone. A `launcher.cfg` that has such a line is still read, and the line has no effect.
 
+### Fixed
+
+- **The tests of the releases no longer fail on a loaded computer:** their local fake server is given 60 seconds instead of 5; what they check is the same.
+
 ### Added
 
 - **The published versions of the programs** (`updates`, and a section of the window): which programs have a new release and which are not installed. The check over the network is off by default; `check_updates = on` in `launcher.cfg` turns it on (the window also has a box for the session).

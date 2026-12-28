@@ -174,7 +174,8 @@ impl Fake {
         Channel {
             api_base: format!("http://127.0.0.1:{}", self.port),
             key_b64: base64(&public_blob(1)),
-            timeout_s: 5,
+            // a guard against a hang, not something that is checked: a loaded computer may take long to answer on the loopback
+            timeout_s: 60,
         }
     }
 }
