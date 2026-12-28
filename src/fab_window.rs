@@ -68,8 +68,6 @@ pub struct FabPanel {
     pub results: String,
     pub pubkey: String,
     pub replace_lots: bool,
-    /// Import results that no given key stands behind (off until the person ticks it).
-    pub accept_unsigned: bool,
     pub shown: Option<Shown>,
     pub replace_signature: bool,
 }
@@ -105,7 +103,7 @@ impl FabPanel {
                 && s.pubkey == self.pubkey.trim()
                 && !s.nothing_new
                 && (!s.conflicts || self.replace_lots)
-                && (s.verified || self.accept_unsigned)
+                && s.verified
         })
     }
 
@@ -305,7 +303,7 @@ impl Window {
             if *l.lots() != shown.lots {
                 return Err(Refusal::Said(Fab::ChangedSincePreview, Vec::new()));
             }
-            l.apply(self.fab.replace_lots, self.fab.accept_unsigned)
+            l.apply(self.fab.replace_lots)
         });
         match done {
             Ok((count, was_signed)) => {

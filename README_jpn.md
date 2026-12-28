@@ -128,7 +128,7 @@ eh3d-launcher fabrication list FILE.eh3d         the branches of manufacture of 
 eh3d-launcher fabrication profiles               the profiles of a package for manufacture
 eh3d-launcher fabrication export FILE OUT --profile NAME [--key KEYFILE] [--yes]   a signed package for a factory
 eh3d-launcher fabrication sign FILE --key KEYFILE   sign the whole project
-eh3d-launcher fabrication import FILE RESULTS [--pubkey KEY.pub | --accept-unsigned] [--yes]   import the results of a factory
+eh3d-launcher fabrication import FILE RESULTS [--pubkey KEY.pub] [--yes]   import the results of a factory
 eh3d-launcher help                               the help, also --help or -h after a command
 eh3d-launcher-gui [--shot FILE.png ...]          the window (a build with --features gui)
 ```

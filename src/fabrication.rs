@@ -345,8 +345,8 @@ impl Looked {
     }
 
     /// Copies the lots into `production` of the project. Returns how many came and whether the project lost its signature. A lot whose signature does not verify imports nothing,
-    /// results that no given key stands behind come in only with `accept_unsigned`, and a lot that is there with other content is replaced only with `replace`.
-    pub fn apply(self, replace: bool, accept_unsigned: bool) -> Result<(usize, bool), Refusal> {
+    /// results that no given key stands behind are refused, and a lot that is there with other content is replaced only with `replace`.
+    pub fn apply(self, replace: bool) -> Result<(usize, bool), Refusal> {
         if let Some((lot, _)) = self
             .incoming
             .signatures
@@ -355,7 +355,7 @@ impl Looked {
         {
             return Err(said(Fab::LotBadSignature, lot));
         }
-        if !self.verified && !accept_unsigned {
+        if !self.verified {
             return Err(Refusal::Said(Fab::Unverified, Vec::new()));
         }
         if !self.incoming.conflicts.is_empty() && !replace {
