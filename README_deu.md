@@ -24,7 +24,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**Ehrlichkeitscheck - was heute wirklich läuft:** eine Rust-Bibliothek und ein Kommandozeilenprogramm (`eh3d-launcher`) mit 284 Tests, die auf einem Computer laufen: findet die Programme der Suite über ihre Manifeste, startet sie und startet sie bei Fehlern neu, führt die zuletzt verwendeten Projekte und schreibt und prüft die Projektdatei mit dem SHA-256 jeder Datei. Ein Fenster (`eh3d-launcher-gui`, mit dem Feature `gui` gebaut) ist geschrieben und seine Logik getestet, aber es wurde nicht auf einem Bildschirm angesehen; nichts wurde an einer Maschine ausprobiert und nichts an einer Sammlung echter Dateien geprüft.
+**Ehrlichkeitscheck - was heute wirklich läuft:** eine Rust-Bibliothek und ein Kommandozeilenprogramm (`eh3d-launcher`) mit 290 Tests, die auf einem Computer laufen: findet die Programme der Suite über ihre Manifeste, startet sie und startet sie bei Fehlern neu, führt die zuletzt verwendeten Projekte und schreibt und prüft die Projektdatei mit dem SHA-256 jeder Datei. Ein Fenster (`eh3d-launcher-gui`, mit dem Feature `gui` gebaut) ist geschrieben und seine Logik getestet, aber es wurde nicht auf einem Bildschirm angesehen; nichts wurde an einer Maschine ausprobiert und nichts an einer Sammlung echter Dateien geprüft.
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Version | `0.1.6` |
 | Reifegrad | Funktionsfähig |
-| Tests | 284 |
+| Tests | 290 |
 | Technologie-Stack | Rust |
 | Auf echter Hardware | Nicht erprobt: nichts davon lief an einer Maschine |
 
@@ -53,7 +53,7 @@ Jede Zeile ist ein Teil dieses Repositorys, und die Ampel sagt, wie weit er heut
 |---|---|---|
 | Kern | 🟡 | findet die Programme der Suite über ihre Manifeste, startet sie und startet sie bei Fehlern neu, führt die zuletzt verwendeten Projekte und schreibt und prüft die Projektdatei mit dem SHA-256 jeder Datei; am Computer mit normalen und beschädigten Eingaben getestet, nicht mit einer Sammlung echter Dateien. |
 | Kommandozeile | 🟡 | `eh3d-launcher` führt dieselben Funktionen wie die Bibliothek aus und gibt das Ergebnis aus; jeder Fehler kommt als Meldung mit einem Exit-Code ungleich null zurück. |
-| Tests | 🟡 | 284 Tests bestehen (`cargo test`), mit Normalfällen, Grenzfällen und beschädigten Eingaben sowie einem simulierten Programm, das abstürzt, neu gestartet wird, jedes Mal länger wartet und aufgegeben wird. |
+| Tests | 🟡 | 290 Tests bestehen (`cargo test`), mit Normalfällen, Grenzfällen und beschädigten Eingaben sowie einem simulierten Programm, das abstürzt, neu gestartet wird, jedes Mal länger wartet und aufgegeben wird. |
 | Sicherheit | 🟡 | Reines sicheres Rust (`forbid(unsafe_code)`): nichts gerät bei den übergebenen Dateien in Panik und ein schlechter Wert ist ein Fehler mit Begründung; keine unabhängige Prüfung. |
 | Fenster | 🟠 | Geschrieben (egui, `--features gui`, Programm `eh3d-launcher-gui`): die letzten Projekte, Projekt öffnen oder anlegen, seine Dateien mit den Prüfungen der Kommandozeile hinzufügen und entfernen, und die Programme der Suite mit einer Schaltfläche zum Starten jedes Programms; seine Logik ist getestet, aber es wurde noch nicht auf einem Bildschirm angesehen. Außerdem speichert es ein Archivprojekt, zeigt seinen Verlauf und entfernt Einträge aus der Liste der letzten Projekte. |
 | Echte Hardware | 🔴 | Nicht erprobt: nichts davon wurde an einer Maschine ausgeführt. |
@@ -66,6 +66,7 @@ Jede Zeile ist ein Teil dieses Repositorys, und die Ampel sagt, wie weit er heut
 * **Der Starter** (`src/launch.rs`): startet ein Programm der Suite und startet es bei einem Fehler bis zu zweimal neu, mit sich verdoppelnder Wartezeit; ein Programm, das gut endet, wird in Ruhe gelassen.
 * **Die Projektdatei** (`src/project.rs`, `.eh3dlist`): Name, die Dateien des Auftrags mit Art und SHA-256 und der Arbeitsnullpunkt; beim Lesen werden Pfade, die das Projekt verlassen, abgelehnt und das erste Format migriert. Ein Werkstücknullpunkt, der nicht aus zwei Zahlen besteht, wird abgelehnt und die Datei bleibt, wie sie ist. **Zuletzt verwendet** (`src/recent.rs`) merkt sich die letzten zehn.
 * **Das Projekt als Archiv** (`src/archive.rs`, `.eh3d`): das Projekt mit seinen Dateien. `new-project` schreibt es, `add-layer` und `remove-layer` speichern sofort (eine Datei aus einem anderen Ordner wird zuerst in den Arbeitsordner `NAME_files` kopiert), und `save` schreibt diesen Ordner nur in den Zweig `manufacturing/` zurück; was das Archiv über jede Datei sagt, und alle anderen Zweige, bleiben erhalten. Eine geänderte Datei braucht `--accept-changes`, ein inzwischen von einem anderen Programm geänderter Auftrag wird ohne `--replace-job` nicht überschrieben, und `verify` und `info` sagen, ob Ordner und Archiv denselben Auftrag enthalten. Der Verlauf (`src/history.rs`) liegt neben den letzten Projekten.
+* **Lokale Fertigung ohne Server** (`src/fabrication.rs`): für ein `.eh3d`-Projekt seine Fertigungszweige, ein neues signiertes Paket für die Fertigung je nach Profil, die Signatur des Projekts und der Import der zurückkommenden Ergebnisse, mit `eh3d-launcher fabrication ...` oder dem Abschnitt im Fenster. Die Schritte sind die von `eh3d-project` aus EH3D-COMMON und ergeben dieselben Bytes. Nichts wird geschrieben, ohne vorher angezeigt zu werden; nur mit erfundenen Projekten erprobt, nicht mit einer Fertigung.
 * **Finden und Neustart:** Die Programmdatei wird über den `[[bin]]`-Namen der `Cargo.toml` gefunden (`eh3d-camdebug`, `eh3d-pnp` ...); ein Programm, das der Bediener absichtlich beendet hat (Signal) oder das seine Argumente abgelehnt hat (Exit-Code 1 oder 2), wird nicht neu gestartet: nur ein Absturz.
 * **Das Fenster** (`src/window.rs`, `src/gui.rs`; `--features gui`, Programm `eh3d-launcher-gui`): die letzten Projekte, Projekt öffnen oder anlegen, seine Dateien mit denselben Prüfungen wie `add-layer` hinzufügen und entfernen, und die Programme der Suite mit einer Schaltfläche, die jedes mit dem Projekt startet. Zustand, Aktionen, Einstellungen und Wörter sind einfacher Code mit Tests; das Zeichnen ist dünn. Geschrieben, noch nicht auf einem Bildschirm gesehen.
 
@@ -123,6 +124,11 @@ eh3d-launcher history [PROJECT]                  what was done with the projects
 eh3d-launcher updates                            the published versions of the programs (needs check_updates = on)
 eh3d-launcher installed                          the programs installed from the releases
 eh3d-launcher install NAME [--yes]               install the latest release, checked against its signed record
+eh3d-launcher fabrication list FILE.eh3d         the branches of manufacture of a project
+eh3d-launcher fabrication profiles               the profiles of a package for manufacture
+eh3d-launcher fabrication export FILE OUT --profile NAME [--key KEYFILE] [--yes]   a signed package for a factory
+eh3d-launcher fabrication sign FILE --key KEYFILE   sign the whole project
+eh3d-launcher fabrication import FILE RESULTS [--pubkey KEY.pub | --accept-unsigned] [--yes]   import the results of a factory
 eh3d-launcher help                               the help, also --help or -h after a command
 eh3d-launcher-gui [--shot FILE.png ...]          the window (a build with --features gui)
 ```
@@ -139,6 +145,7 @@ Sie brauchen eine stabile Rust-Toolchain (1.95 oder neuer). Das Repository EH3D-
 cargo build --release
 cargo test
 cargo run --release -- list --workspace ..
+cargo run --release -- fabrication profiles
 # das Fenster (braucht das Feature gui)
 cargo build --release --features gui
 cargo run --release --features gui --bin eh3d-launcher-gui
@@ -149,7 +156,7 @@ Um ein Bild des Fensters aufzunehmen, ohne es von Hand zu öffnen, starten Sie e
 
 ## 🧪 Tests
 
-Die Suite hat 284 Tests (`cargo test`, in der CI unter Windows und Linux). Sie prüfen Normalfälle, Grenzfälle und beschädigte Eingaben: leere Dateien, Datenmüll und abgeschnittene Dateien lösen nie eine Panik aus. Die CI führt außerdem `cargo fmt --check`, `cargo clippy` (auch mit `--features gui`) mit Warnungen als Fehlern und `python -I tools/ci_validate.py` aus.
+Die Suite hat 290 Tests (`cargo test`, in der CI unter Windows und Linux). Sie prüfen Normalfälle, Grenzfälle und beschädigte Eingaben: leere Dateien, Datenmüll und abgeschnittene Dateien lösen nie eine Panik aus. Die CI führt außerdem `cargo fmt --check`, `cargo clippy` (auch mit `--features gui`) mit Warnungen als Fehlern und `python -I tools/ci_validate.py` aus.
 
 ## 🏗️ Build und Veröffentlichung
 
@@ -174,6 +181,10 @@ EH3D-SUITE-LAUNCHER/
 │   ├── archive.rs                               ein Projekt und seine Dateien in einem .eh3d-Archiv gepackt und entpackt
 │   ├── browse.rs                                die Dateiliste des Fensters zum Öffnen einer Datei
 │   ├── cli_text.rs                              Hilfe und Sätze der Befehlszeile in den acht Sprachen
+│   ├── fab_cli.rs                               die fabrication-Befehle der Befehlszeile
+│   ├── fab_text.rs                              die Sätze der lokalen Fertigung in den acht Sprachen
+│   ├── fab_window.rs                            der Abschnitt lokale Fertigung des Fensters, ohne Bildschirm
+│   ├── fabrication.rs                           lokale Fertigung: Zweige, Paket je Profil, Signatur und Ergebnisse
 │   ├── gui.rs                                   das Fenster (egui, mit dem Feature gui): zeichnet den Zustand und gibt weiter, was die Person tut
 │   ├── gui_main.rs                              das Fenster als eigenes Programm, unter Windows ohne Konsole
 │   ├── history.rs                               was mit den Projekten geschah, das Neueste zuerst
@@ -193,6 +204,7 @@ EH3D-SUITE-LAUNCHER/
 │   ├── store.rs                                 der Teil des Fensters zu veröffentlichten Versionen und installierten Programmen
 │   └── window.rs                                der Zustand des Fensters ohne Bildschirm: Programme, Projekte, Dateien und Start
 ├── tests/
+│   ├── fabrication.rs                           Tests der lokalen Fertigung, gegen eh3d-project falls angegeben
 │   ├── launcher.rs                              Tests von Bibliothek und Kommandozeile
 │   ├── project_archive.rs                       Tests von Archivprojekt, Verlauf und Befehlszeile
 │   ├── releases.rs                              Tests der veröffentlichten Versionen und der Installation gegen einen Server dieses Rechners

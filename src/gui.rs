@@ -7,6 +7,9 @@
 //! decided there, in code that is tested. A program is started on a thread of its own, so the window keeps answering while the program runs.
 
 use crate::browse;
+use crate::fab_text::Fab;
+use crate::fab_window::PickField;
+use crate::fabrication::PROFILES;
 use crate::lang::{fill, Lang, Msg};
 use crate::launch::Outcome;
 use crate::releases::{Row, State};
@@ -245,6 +248,150 @@ impl App {
         });
     }
 
+    /// Local manufacture of the open archive: its branches, the package for a factory, the signature and the results that come back.
+    fn fabrication_section(&mut self, ui: &mut egui::Ui, lang: Lang) {
+        self.win.fab_follow();
+        heading(ui, Fab::Title.tr(lang));
+        ui.separator();
+        if self.win.fab.file().is_none() {
+            ui.label(egui::RichText::new(Fab::NeedArchive.tr(lang)).color(DIM));
+            return;
+        }
+        ui.label(egui::RichText::new(Fab::Branches.tr(lang)).color(DIM));
+        if self.win.fab.branches.is_empty() {
+            ui.label(egui::RichText::new(Fab::NoBranches.tr(lang)).color(DIM));
+        }
+        for branch in &self.win.fab.branches {
+            ui.monospace(branch.text(lang));
+        }
+        let default_package = self.win.fab.default_package();
+        let mut pick = None;
+        let (mut preview, mut export, mut sign, mut look, mut import) =
+            (false, false, false, false, false);
+        let fab = &mut self.win.fab;
+        let field = |ui: &mut egui::Ui, label: Fab, text: &mut String, hint: &str, secret: bool| {
+            ui.label(label.tr(lang));
+            ui.add(
+                egui::TextEdit::singleline(text)
+                    .desired_width(360.0)
+                    .password(secret)
+                    .hint_text(hint),
+            );
+        };
+        egui::Grid::new("fab_export").num_columns(3).show(ui, |ui| {
+            ui.label(Fab::Profile.tr(lang));
+            egui::ComboBox::from_id_salt("fab_profile")
+                .selected_text(PROFILES.get(fab.profile).copied().unwrap_or(PROFILES[0]))
+                .show_ui(ui, |ui| {
+                    for (i, name) in PROFILES.iter().enumerate() {
+                        ui.selectable_value(&mut fab.profile, i, *name);
+                    }
+                });
+            ui.end_row();
+            field(ui, Fab::Revision, &mut fab.revision, "", false);
+            ui.end_row();
+            field(
+                ui,
+                Fab::PackageFile,
+                &mut fab.package,
+                &default_package,
+                false,
+            );
+            ui.end_row();
+            field(ui, Fab::KeyFile, &mut fab.key, "", false);
+            if ui.button(Fab::Browse.tr(lang)).clicked() {
+                pick = Some(PickField::Key);
+            }
+            ui.end_row();
+            field(ui, Fab::Password, &mut fab.password, "", true);
+            ui.end_row();
+        });
+        ui.label(egui::RichText::new(Fab::Mark.tr(lang)).color(DIM));
+        ui.horizontal(|ui| {
+            for (i, word) in ["code", "cad", "origin"].into_iter().enumerate() {
+                ui.checkbox(&mut fab.marked[i], word);
+            }
+        });
+        ui.checkbox(&mut fab.sign_branches, Fab::SignBranches.tr(lang));
+        ui.checkbox(&mut fab.replace_signature, Fab::ReplaceSignature.tr(lang));
+        ui.horizontal(|ui| {
+            preview = ui.button(Fab::Preview.tr(lang)).clicked();
+            export = ui
+                .add_enabled(fab.may_export(), egui::Button::new(Fab::Export.tr(lang)))
+                .clicked();
+            sign = ui.button(Fab::Sign.tr(lang)).clicked();
+        });
+        if let Some(shown) = fab.preview.as_ref().filter(|_| fab.may_export()) {
+            ui.label(Fab::FilesLeave.say(lang, &[&shown.files.len().to_string()]));
+            egui::ScrollArea::vertical()
+                .id_salt("fab_files")
+                .max_height(160.0)
+                .show(ui, |ui| {
+                    for name in &shown.files {
+                        ui.monospace(name.as_str());
+                    }
+                });
+            if !shown.stay.is_empty() {
+                ui.label(Fab::Stay.say(lang, &[&shown.stay.join(" ")]));
+            }
+            for warning in &shown.warnings {
+                ui.colored_label(DANGER, Fab::Warning.say(lang, &[warning]));
+            }
+        }
+        ui.add_space(8.0);
+        ui.label(egui::RichText::new(Fab::Results.tr(lang)).color(DIM));
+        egui::Grid::new("fab_import").num_columns(3).show(ui, |ui| {
+            field(ui, Fab::Results, &mut fab.results, "", false);
+            if ui.button(Fab::Browse.tr(lang)).clicked() {
+                pick = Some(PickField::Results);
+            }
+            ui.end_row();
+            field(ui, Fab::PublicKey, &mut fab.pubkey, "", false);
+            if ui.button(Fab::Browse.tr(lang)).clicked() {
+                pick = Some(PickField::PublicKey);
+            }
+            ui.end_row();
+        });
+        ui.checkbox(&mut fab.replace_lots, Fab::ReplaceLots.tr(lang));
+        ui.checkbox(&mut fab.accept_unsigned, Fab::AcceptUnsigned.tr(lang));
+        if fab.shown.as_ref().is_some_and(|s| !s.verified) {
+            ui.colored_label(DANGER, Fab::Unverified.tr(lang));
+        }
+        ui.horizontal(|ui| {
+            look = ui.button(Fab::Look.tr(lang)).clicked();
+            import = ui
+                .add_enabled(fab.may_import(), egui::Button::new(Fab::Import.tr(lang)))
+                .clicked();
+        });
+        if let Some(shown) = &fab.shown {
+            for (line, warning) in &shown.lines {
+                if *warning {
+                    ui.colored_label(DANGER, line.as_str());
+                } else {
+                    ui.label(line.as_str());
+                }
+            }
+        }
+        if preview {
+            self.win.fab_preview();
+        }
+        if export {
+            self.win.fab_export();
+        }
+        if sign {
+            self.win.fab_sign();
+        }
+        if look {
+            self.win.fab_look();
+        }
+        if import {
+            self.win.fab_import();
+        }
+        if let Some(field) = pick {
+            self.open_dialog(DialogKind::Pick(field));
+        }
+    }
+
     fn programs_section(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, lang: Lang) {
         heading(ui, Msg::Programs.tr(lang));
         ui.separator();
@@ -465,6 +612,8 @@ impl App {
             egui::ScrollArea::vertical().show(ui, |ui| {
                 self.project_section(ui, lang);
                 ui.add_space(12.0);
+                self.fabrication_section(ui, lang);
+                ui.add_space(12.0);
                 self.programs_section(ui, &ctx, lang);
                 ui.add_space(12.0);
                 self.installed_section(ui, &ctx, lang);
@@ -500,6 +649,7 @@ fn show_dialog(ctx: &egui::Context, d: &mut Dialog, lang: Lang) -> Option<Dialog
         DialogKind::OpenProject => Msg::OpenTitle,
         DialogKind::NewProject => Msg::NewTitle,
         DialogKind::AddLayer => Msg::AddTitle,
+        DialogKind::Pick(_) => Msg::OpenTitle,
     };
     let kind = d.kind;
     egui::Window::new(title.tr(lang))

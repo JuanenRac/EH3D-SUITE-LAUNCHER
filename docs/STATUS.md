@@ -2,11 +2,11 @@
 
 ## Current state
 
-EH3D-SUITE-LAUNCHER is a working program on a computer: a library (`eh3d_suite_launcher`), a command line (`eh3d-launcher`) and a window (`eh3d-launcher-gui`, built with `--features gui`). It reads the manifests of the repositories, starts programs with a project and keeps the projects (an archive `.eh3d` with its files, with a history and the recent ones), asks for the published versions when told to and installs them after checking the signed record of the release, and a seeded campaign of crashes checks that the restart policy holds. The suite of tests runs on Windows and Linux in the CI. The window has not been looked at on a screen, and no real workshop has used it.
+EH3D-SUITE-LAUNCHER is a working program on a computer: a library (`eh3d_suite_launcher`), a command line (`eh3d-launcher`) and a window (`eh3d-launcher-gui`, built with `--features gui`). It reads the manifests of the repositories, starts programs with a project and keeps the projects (an archive `.eh3d` with its files, with a history and the recent ones), asks for the published versions when told to and installs them after checking the signed record of the release, prepares the manufacture of a `.eh3d` project with no server (branches, signed package by profile, signature and results), and a seeded campaign of crashes checks that the restart policy holds. The suite of tests runs on Windows and Linux in the CI. The window has not been looked at on a screen, and no real workshop has used it.
 
 ## Capabilities
 
-The official state of each capability is in `REQUIREMENTS.md`. The register has 37 requirements: 30 implemented, 3 prototype, 4 planned and 0 validated. By progress: 30 done, 3 partial, 0 pending and 4 blocked. This page never states a state that `REQUIREMENTS.md` does not.
+The official state of each capability is in `REQUIREMENTS.md`. The register has 39 requirements: 32 implemented, 3 prototype, 4 planned and 0 validated. By progress: 32 done, 3 partial, 0 pending and 4 blocked. This page never states a state that `REQUIREMENTS.md` does not.
 
 ## Open questions
 

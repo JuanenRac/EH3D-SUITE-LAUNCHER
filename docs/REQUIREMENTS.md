@@ -2,7 +2,7 @@
 
 This register is the single source of the state of each capability: `STATUS.md` and the README files cite it and never state a state that it does not. A state is one of `planned`, `prototype`, `implemented` and `validated`. `validated` means that a person has run the capability on a real machine and the evidence of the manifest says `bench` or `field`; nothing here is validated, because nothing of this program has been run with the real programs of the suite on a workshop machine.
 
-The register has 37 requirements: 30 implemented, 3 prototype, 4 planned and 0 validated. By progress: 30 done, 3 partial, 0 pending and 4 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
+The register has 39 requirements: 32 implemented, 3 prototype, 4 planned and 0 validated. By progress: 32 done, 3 partial, 0 pending and 4 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
 
 ## How to read the register
 
@@ -91,3 +91,5 @@ The check is `tests/reqs.rs`: it reads this table, finds each test and fails whe
 | SLCH-035 | A package is installed only when the signed record of its release names it with its size and SHA-256; anything missing or different installs nothing. | implemented | done | host-test | `releases::whatever_does_not_agree_with_the_signed_record_installs_nothing` | Tried against a server of the tests with a key of the tests, not yet with a published release. |
 | SLCH-036 | Nothing is installed without the yes of the person, no installer is run and no file is replaced. | implemented | done | host-test | `releases::the_window_installs_only_after_the_person_says_yes` | The window has not been looked at on a screen. |
 | SLCH-037 | The installed programs are listed and started. | implemented | done | host-test | `releases::a_program_installed_from_the_releases_is_started_by_launch` | Tried with a stand-in program, not with the programs of the suite. |
+| SLCH-038 | A project is listed, exported by profile, signed and given the results of a factory with no server, as eh3d-project of EH3D-COMMON does it. | implemented | done | host-test | `fabrication::the_command_line_lists_exports_signs_and_imports` | Tried with made-up projects; no factory has received a package. |
+| SLCH-039 | The window shows what would be written before it writes it. | implemented | done | host-test | `fabrication::the_window_shows_before_it_writes` | The section has not been looked at on a screen. |

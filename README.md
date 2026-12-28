@@ -24,7 +24,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**Honesty check - what actually runs today:** a Rust library and a command line program (`eh3d-launcher`) with 284 tests that run on a computer: finds the programs of the suite by their manifests, starts them and starts them again when they fail, keeps the recent projects and writes and checks the project file with the SHA-256 of every file. A window (`eh3d-launcher-gui`, built with the `gui` feature) is written and its logic is tested, but it has not been looked at on a screen; nothing has been tried on a machine and nothing has been checked against a collection of real files.
+**Honesty check - what actually runs today:** a Rust library and a command line program (`eh3d-launcher`) with 290 tests that run on a computer: finds the programs of the suite by their manifests, starts them and starts them again when they fail, keeps the recent projects and writes and checks the project file with the SHA-256 of every file. A window (`eh3d-launcher-gui`, built with the `gui` feature) is written and its logic is tested, but it has not been looked at on a screen; nothing has been tried on a machine and nothing has been checked against a collection of real files.
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Version | `0.1.6` |
 | Maturity | Functional |
-| Tests | 284 |
+| Tests | 290 |
 | Stack | Rust |
 | On real hardware | Not tried: nothing here has run on a machine |
 
@@ -53,7 +53,7 @@ Each line is one part of this repository and the light says how far it is today.
 |---|---|---|
 | Core | 🟡 | finds the programs of the suite by their manifests, starts them and starts them again when they fail, keeps the recent projects and writes and checks the project file with the SHA-256 of every file; tested on a computer with normal and damaged input, not with a collection of real files. |
 | Command line | 🟡 | `eh3d-launcher` runs the same functions as the library and prints the result; every error comes back as a message and a non-zero exit code. |
-| Tests | 🟡 | 284 tests pass (`cargo test`), with normal cases, edge cases and damaged input, and a simulated program that crashes, is started again, waits longer each time and is given up on. |
+| Tests | 🟡 | 290 tests pass (`cargo test`), with normal cases, edge cases and damaged input, and a simulated program that crashes, is started again, waits longer each time and is given up on. |
 | Security | 🟡 | Plain safe Rust (`forbid(unsafe_code)`): nothing panics on the files it is given and a bad value is an error with its reason; no independent review. |
 | Window | 🟠 | Written (egui, `--features gui`, program `eh3d-launcher-gui`): the recent projects, open or create a project, add and remove its files with the checks of the command line, and the programs of the suite with a button to start each one; its logic is tested, but it has not been looked at on a screen yet. It can also save an archive project, shows its history and takes entries out of the recent list. |
 | Real hardware | 🔴 | Not tried: nothing here has been run on a machine. |
@@ -66,6 +66,7 @@ Each line is one part of this repository and the light says how far it is today.
 * **The launcher** (`src/launch.rs`): starts a program of the suite and, if it ends with an error, starts it again up to two times with a waiting time that doubles; a program that ends well is left alone.
 * **The project file** (`src/project.rs`, `.eh3dlist`): the name, the files of the job with their kind and SHA-256, and the work zero; reading refuses paths that leave the project and migrates the first format. A work zero that is not two numbers is refused and the file is left as it is. **Recent projects** (`src/recent.rs`) keeps the last ten.
 * **The archive project** (`src/archive.rs`, `.eh3d`): the project with its files. `new-project` writes it, `add-layer` and `remove-layer` save it at once (a file from another folder is copied into the working folder `NAME_files` first), and `save` writes that folder back into the branch `manufacturing/` only, keeping what the archive says of each file and every other branch. A changed file needs `--accept-changes`, a job that another program changed since is not written over without `--replace-job`, and `verify` and `info` say whether folder and archive hold the same job. The history of what was done (`src/history.rs`) is kept beside the recent projects.
+* **Local manufacture, with no server** (`src/fabrication.rs`): for a `.eh3d` project, the branches of manufacture it holds, a new signed package for a factory by profile, the signature of the project and the import of the results that come back, with `eh3d-launcher fabrication ...` or the section of the window. The steps are those of `eh3d-project` of EH3D-COMMON and give the same bytes. Nothing is written before it has been shown; tried with made-up projects only, not with a factory.
 * **Finding and restarting:** the binary of a program is found by the `[[bin]]` name of its `Cargo.toml` (`eh3d-camdebug`, `eh3d-pnp`...), and a program the operator ended on purpose (a signal) or that refused its arguments (exit code 1 or 2) is not started again: only a crash is.
 * **The window** (`src/window.rs`, `src/gui.rs`; `--features gui`, program `eh3d-launcher-gui`): the recent projects, open or create a project, add and remove its files with the same checks as `add-layer`, and the programs of the suite with a button to start each one with the project. The state, the actions, the settings and the words are plain code with tests; the drawing is thin. Written, not seen on a screen yet.
 
@@ -123,6 +124,11 @@ eh3d-launcher history [PROJECT]                  what was done with the projects
 eh3d-launcher updates                            the published versions of the programs (needs check_updates = on)
 eh3d-launcher installed                          the programs installed from the releases
 eh3d-launcher install NAME [--yes]               install the latest release, checked against its signed record
+eh3d-launcher fabrication list FILE.eh3d         the branches of manufacture of a project
+eh3d-launcher fabrication profiles               the profiles of a package for manufacture
+eh3d-launcher fabrication export FILE OUT --profile NAME [--key KEYFILE] [--yes]   a signed package for a factory
+eh3d-launcher fabrication sign FILE --key KEYFILE   sign the whole project
+eh3d-launcher fabrication import FILE RESULTS [--pubkey KEY.pub | --accept-unsigned] [--yes]   import the results of a factory
 eh3d-launcher help                               the help, also --help or -h after a command
 eh3d-launcher-gui [--shot FILE.png ...]          the window (a build with --features gui)
 ```
@@ -139,6 +145,7 @@ You need a stable Rust toolchain (1.95 or newer). The repository EH3D-COMMON mus
 cargo build --release
 cargo test
 cargo run --release -- list --workspace ..
+cargo run --release -- fabrication profiles
 # the window (needs the gui feature)
 cargo build --release --features gui
 cargo run --release --features gui --bin eh3d-launcher-gui
@@ -149,7 +156,7 @@ To take a picture of the window without opening it by hand, run it with `--shot 
 
 ## 🧪 Testing
 
-The suite has 284 tests (`cargo test`, run on Windows and Linux in the CI). They check the normal cases, the edge cases and damaged input: empty files, garbage and cut files never panic. The CI also runs `cargo fmt --check`, `cargo clippy` (also with `--features gui`) with warnings as errors and `python -I tools/ci_validate.py`.
+The suite has 290 tests (`cargo test`, run on Windows and Linux in the CI). They check the normal cases, the edge cases and damaged input: empty files, garbage and cut files never panic. The CI also runs `cargo fmt --check`, `cargo clippy` (also with `--features gui`) with warnings as errors and `python -I tools/ci_validate.py`.
 
 ## 🏗️ Build & Release
 
@@ -174,6 +181,10 @@ EH3D-SUITE-LAUNCHER/
 │   ├── archive.rs                               a project and its files packed into one .eh3d archive and unpacked
 │   ├── browse.rs                                the list of files of the window that opens a file
 │   ├── cli_text.rs                              the help and the sentences of the command line in the eight languages
+│   ├── fab_cli.rs                               the fabrication commands of the command line
+│   ├── fab_text.rs                              the sentences of local manufacture in the eight languages
+│   ├── fab_window.rs                            the section of local manufacture of the window, no screen needed
+│   ├── fabrication.rs                           local manufacture: branches, package by profile, signature and results
 │   ├── gui.rs                                   the window (egui, with the gui feature): draws the state and passes on what the person does
 │   ├── gui_main.rs                              the window as a program of its own, without a console on Windows
 │   ├── history.rs                               what was done with the projects, newest first
@@ -193,6 +204,7 @@ EH3D-SUITE-LAUNCHER/
 │   ├── store.rs                                 the part of the window about published versions and installed programs
 │   └── window.rs                                the state of the window, no screen needed: programs, projects, files and launching
 ├── tests/
+│   ├── fabrication.rs                           tests of local manufacture, against eh3d-project when it is named
 │   ├── launcher.rs                              tests of the library and the command line
 │   ├── project_archive.rs                       tests of the archive project, the history and the command line
 │   ├── releases.rs                              tests of the published versions and the installation, against a server of this computer

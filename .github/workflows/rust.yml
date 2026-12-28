@@ -37,7 +37,7 @@ jobs:
       - name: Check out EH3D-COMMON beside this repository
         shell: bash
         env:
-          SIBLING_REFS: "EH3D-COMMON=v0.5.3"
+          SIBLING_REFS: "EH3D-COMMON=v0.5.4"
         run: git -c advice.detachedHead=false clone --quiet --depth 1 --branch "${SIBLING_REFS#EH3D-COMMON=}" "https://github.com/${GITHUB_REPOSITORY_OWNER}/EH3D-COMMON.git" ../EH3D-COMMON
       - name: Rust toolchain
         shell: bash
@@ -54,6 +54,12 @@ jobs:
         run: cargo clippy --all-targets --features gui -- -D warnings
       - name: Tests
         run: cargo test --all-targets
+      - name: Local manufacture gives the same bytes as eh3d-project of EH3D-COMMON
+        shell: bash
+        run: |
+          cargo build --locked --manifest-path ../EH3D-COMMON/Cargo.toml -p eh3d-project --target-dir target/common-tool
+          exe=""; if [ "$RUNNER_OS" = "Windows" ]; then exe=".exe"; fi
+          EH3D_PROJECT_BIN="$PWD/target/common-tool/debug/eh3d-project$exe" cargo test --test fabrication
 
       - name: Every dependency is in the third-party notices
         if: runner.os == 'Linux'
@@ -81,7 +87,7 @@ jobs:
       - name: Check out EH3D-COMMON beside this repository
         shell: bash
         env:
-          SIBLING_REFS: "EH3D-COMMON=v0.5.3"
+          SIBLING_REFS: "EH3D-COMMON=v0.5.4"
         run: git -c advice.detachedHead=false clone --quiet --depth 1 --branch "${SIBLING_REFS#EH3D-COMMON=}" "https://github.com/${GITHUB_REPOSITORY_OWNER}/EH3D-COMMON.git" ../EH3D-COMMON
       - name: Rust toolchain
         shell: bash

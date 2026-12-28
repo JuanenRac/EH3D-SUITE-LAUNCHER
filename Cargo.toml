@@ -40,6 +40,10 @@ zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
 getrandom = "0.4"
 # the .eh3d project of the suite: a project list is packed into one and unpacked from it
 eh3d-project = { version = ">=0.0.1", path = "../EH3D-COMMON/crates/project" }
+eh3d-container = { version = ">=0.0.1", path = "../EH3D-COMMON/crates/container" }
+# the password of a signing key: asked at the terminal without showing it, and wiped from memory (the versions of eh3d-project)
+rpassword = "=7.5.5"
+zeroize = "1"
 
 # the window
 eframe = { version = "0.37.0", default-features = false, features = ["glow", "default_fonts"], optional = true }
@@ -77,3 +81,9 @@ workspace = true
 [profile.release-checked]
 inherits = "release"
 overflow-checks = true
+
+# the derivation of the password of a key is slow on purpose; without this the tests spend a minute in it
+[profile.dev.package.argon2]
+opt-level = 3
+[profile.dev.package.blake2]
+opt-level = 3

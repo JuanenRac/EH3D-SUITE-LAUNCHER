@@ -24,7 +24,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**诚实检查 - 当前真正能运行的内容：** 一个 Rust 库和一个命令行程序（`eh3d-launcher`），有 284 个在电脑上运行的测试：通过清单找到套件的程序，启动它们并在失败时重新启动，保存最近的项目，并用每个文件的 SHA-256 写入和校验项目文件。窗口（`eh3d-launcher-gui`，用 `gui` 特性构建）已编写，其逻辑已测试，但尚未在屏幕上看过；没有在机器上试过任何东西，也没有用大量真实文件验证过。
+**诚实检查 - 当前真正能运行的内容：** 一个 Rust 库和一个命令行程序（`eh3d-launcher`），有 290 个在电脑上运行的测试：通过清单找到套件的程序，启动它们并在失败时重新启动，保存最近的项目，并用每个文件的 SHA-256 写入和校验项目文件。窗口（`eh3d-launcher-gui`，用 `gui` 特性构建）已编写，其逻辑已测试，但尚未在屏幕上看过；没有在机器上试过任何东西，也没有用大量真实文件验证过。
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | 版本 | `0.1.6` |
 | 成熟度 | 可用 |
-| 测试 | 284 |
+| 测试 | 290 |
 | 技术栈 | Rust |
 | 真实硬件 | 未试过：这里的任何内容都没有在机器上运行过 |
 
@@ -53,7 +53,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|---|
 | 核心 | 🟡 | 通过清单找到套件的程序，启动它们并在失败时重新启动，保存最近的项目，并用每个文件的 SHA-256 写入和校验项目文件；已在电脑上用正常和损坏的输入测试，未用大量真实文件验证。 |
 | 命令行 | 🟡 | `eh3d-launcher` 运行与库相同的函数并打印结果；每个错误都以消息和非零退出码返回。 |
-| 测试 | 🟡 | 284 个测试通过（`cargo test`），包含正常情况、边界情况和损坏的输入，以及一个会崩溃、被重新启动、每次等待更久并最终被放弃的模拟程序。 |
+| 测试 | 🟡 | 290 个测试通过（`cargo test`），包含正常情况、边界情况和损坏的输入，以及一个会崩溃、被重新启动、每次等待更久并最终被放弃的模拟程序。 |
 | 安全 | 🟡 | 纯安全 Rust（`forbid(unsafe_code)`）：处理收到的文件时不会 panic，错误的值会返回带原因的错误；没有独立审查。 |
 | 窗口 | 🟠 | 已编写（egui，`--features gui`，程序 `eh3d-launcher-gui`）：最近的项目、打开或新建项目、用与命令行相同的检查添加和移除其文件，以及套件的程序（每个都有启动按钮）；其逻辑已测试，但尚未在屏幕上看过。它还能保存压缩包项目、显示历史记录，并从最近列表中移除条目。 |
 | 真实硬件 | 🔴 | 未试过：这里的任何内容都没有在机器上运行过。 |
@@ -66,6 +66,7 @@ GPL-3.0-or-later - see LICENSE
 * **启动器**（`src/launch.rs`）：启动套件的程序，如果以错误结束，则最多重新启动两次，等待时间每次加倍；正常结束的程序不再处理。
 * **项目文件**（`src/project.rs`，`.eh3dlist`）：名称、作业文件（含类型和 SHA-256）和工作零点；读取时拒绝离开项目的路径，并迁移第一版格式。不是两个数值的工件原点会被拒绝，文件保持原样。**最近项目**（`src/recent.rs`）保存最近十个。
 * **压缩包项目**（`src/archive.rs`，`.eh3d`）：包含其文件的项目。`new-project` 创建它，`add-layer` 和 `remove-layer` 立即保存（其他文件夹的文件会先复制到工作文件夹 `NAME_files`），`save` 只把该文件夹写回 `manufacturing/` 分支，保留压缩包对每个文件的记录和其他所有分支。更改过的文件需要 `--accept-changes`；之后被其他程序更改的作业，没有 `--replace-job` 不会被覆盖；`verify` 和 `info` 会说明文件夹与压缩包是否一致。操作历史（`src/history.rs`）与最近项目保存在一起。
+* **无需服务器的本地制造**（`src/fabrication.rs`）：针对 `.eh3d` 项目，查看制造分支、按配置文件生成给工厂的新签名包、为项目签名、导入返回的结果，可用 `eh3d-launcher fabrication ...` 或窗口中的区域。步骤与 EH3D-COMMON 的 `eh3d-project` 相同，生成的字节一致。未先显示的内容不会写入；仅用虚构项目试过，未与工厂实测。
 * **查找与重启：** 程序的可执行文件按其 `Cargo.toml` 中的 `[[bin]]` 名称查找（`eh3d-camdebug`、`eh3d-pnp` 等）；操作员有意结束的程序（信号）或拒绝了参数的程序（退出码 1 或 2）不会重启，只有崩溃才会。
 * **窗口**（`src/window.rs`、`src/gui.rs`；`--features gui`，程序 `eh3d-launcher-gui`）：最近的项目、打开或新建项目、用与 `add-layer` 相同的检查添加和移除其文件，以及套件的程序（用按钮带着项目启动每一个）。状态、操作、设置和文字都是有测试的普通代码；绘制层很薄。已编写，尚未在屏幕上看过。
 
@@ -123,6 +124,11 @@ eh3d-launcher history [PROJECT]                  what was done with the projects
 eh3d-launcher updates                            the published versions of the programs (needs check_updates = on)
 eh3d-launcher installed                          the programs installed from the releases
 eh3d-launcher install NAME [--yes]               install the latest release, checked against its signed record
+eh3d-launcher fabrication list FILE.eh3d         the branches of manufacture of a project
+eh3d-launcher fabrication profiles               the profiles of a package for manufacture
+eh3d-launcher fabrication export FILE OUT --profile NAME [--key KEYFILE] [--yes]   a signed package for a factory
+eh3d-launcher fabrication sign FILE --key KEYFILE   sign the whole project
+eh3d-launcher fabrication import FILE RESULTS [--pubkey KEY.pub | --accept-unsigned] [--yes]   import the results of a factory
 eh3d-launcher help                               the help, also --help or -h after a command
 eh3d-launcher-gui [--shot FILE.png ...]          the window (a build with --features gui)
 ```
@@ -139,6 +145,7 @@ eh3d-launcher-gui [--shot FILE.png ...]          the window (a build with --feat
 cargo build --release
 cargo test
 cargo run --release -- list --workspace ..
+cargo run --release -- fabrication profiles
 # 窗口（需要 gui 特性）
 cargo build --release --features gui
 cargo run --release --features gui --bin eh3d-launcher-gui
@@ -149,7 +156,7 @@ cargo run --release --features gui --bin eh3d-launcher-gui -- --shot screen.png 
 
 ## 🧪 测试
 
-测试套件有 284 个测试（`cargo test`，CI 在 Windows 和 Linux 上运行）。它们检查正常情况、边界情况和损坏的输入：空文件、乱码和被截断的文件绝不会 panic。CI 还运行 `cargo fmt --check`、把警告当作错误的 `cargo clippy` （也包括 `--features gui`） 以及 `python -I tools/ci_validate.py`。
+测试套件有 290 个测试（`cargo test`，CI 在 Windows 和 Linux 上运行）。它们检查正常情况、边界情况和损坏的输入：空文件、乱码和被截断的文件绝不会 panic。CI 还运行 `cargo fmt --check`、把警告当作错误的 `cargo clippy` （也包括 `--features gui`） 以及 `python -I tools/ci_validate.py`。
 
 ## 🏗️ 构建与发布
 
@@ -174,6 +181,10 @@ EH3D-SUITE-LAUNCHER/
 │   ├── archive.rs                               把项目及其文件打包成 .eh3d 压缩包并解包
 │   ├── browse.rs                                打开文件窗口的文件列表
 │   ├── cli_text.rs                              命令行的帮助和语句（八种语言）
+│   ├── fab_cli.rs                               命令行的 fabrication 命令
+│   ├── fab_text.rs                              本地制造的语句（八种语言）
+│   ├── fab_window.rs                            窗口的本地制造区域（无需屏幕）
+│   ├── fabrication.rs                           本地制造：分支、按配置文件打包、签名和结果
 │   ├── gui.rs                                   窗口（egui，gui 特性）：绘制状态并传递用户的操作
 │   ├── gui_main.rs                              作为独立程序的窗口，在 Windows 上没有控制台
 │   ├── history.rs                               项目操作历史（最新在前）
@@ -193,6 +204,7 @@ EH3D-SUITE-LAUNCHER/
 │   ├── store.rs                                 窗口中关于已发布版本和已安装程序的部分
 │   └── window.rs                                无需屏幕的窗口状态：程序、项目、文件和启动
 ├── tests/
+│   ├── fabrication.rs                           本地制造测试（指定时与 eh3d-project 对比）
 │   ├── launcher.rs                              库和命令行的测试
 │   ├── project_archive.rs                       压缩包项目、历史记录和命令行的测试
 │   ├── releases.rs                              已发布版本和安装的测试（使用本机服务器）
