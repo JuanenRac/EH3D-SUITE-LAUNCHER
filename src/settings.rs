@@ -193,7 +193,7 @@ mod tests {
     #[test]
     fn the_keys_are_read_and_the_other_lines_are_left_alone() {
         let s = Settings::parse(
-            "\u{feff}# comment\nworkspace = C:\\suite\nlanguage = \"PT\"\nmax_restarts = 0\nbackoff_ms = 1200\nwindow_width = 1400\nwindow_height=900\nunknown = 1\n",
+            "\u{feff}# comment\nworkspace = C:\\suite\nlanguage = \"PT\"\nmax_restarts = 0\nbackoff_ms = 1200\nwindow_width = 1400\nwindow_height=900\nunknown = 1\naccept_unsigned = on\n",
         )
         .unwrap();
         assert_eq!(s.language, Some(Lang::Pt));

@@ -353,7 +353,6 @@ impl App {
             ui.end_row();
         });
         ui.checkbox(&mut fab.replace_lots, Fab::ReplaceLots.tr(lang));
-        ui.checkbox(&mut fab.accept_unsigned, Fab::AcceptUnsigned.tr(lang));
         if fab.shown.as_ref().is_some_and(|s| !s.verified) {
             ui.colored_label(DANGER, Fab::Unverified.tr(lang));
         }

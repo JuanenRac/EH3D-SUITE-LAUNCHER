@@ -229,11 +229,18 @@ fn the_command_line_lists_exports_signs_and_imports() {
     // with no key that stands behind them, the results are not taken
     let unsigned = run(&["fabrication", "import", &from, &back, "--yes"]);
     assert_eq!(unsigned.status.code(), Some(1), "{}", said(&unsigned));
-    assert!(
-        said(&unsigned).contains("--accept-unsigned"),
-        "{}",
-        said(&unsigned)
-    );
+    assert!(said(&unsigned).contains("--pubkey"), "{}", said(&unsigned));
+    assert!(open(&source).branch("production").is_none());
+    // there is no option that takes them without a signature
+    let forced = run(&[
+        "fabrication",
+        "import",
+        &from,
+        &back,
+        "--accept-unsigned",
+        "--yes",
+    ]);
+    assert_eq!(forced.status.code(), Some(2), "{}", said(&forced));
     assert!(open(&source).branch("production").is_none());
     let done = run(&[
         "fabrication",
@@ -369,11 +376,10 @@ fn the_window_shows_before_it_writes() {
     w.fab.results = text(&back);
     assert!(!w.fab.may_import());
     assert!(w.fab_look(), "{:?}", w.status);
-    // with no key behind them the person has to ask for it
+    // with no key behind them they are not taken
     assert!(!w.fab.may_import());
-    w.fab.accept_unsigned = true;
-    assert!(w.fab.may_import());
-    w.fab.accept_unsigned = false;
+    assert!(!w.fab_import());
+    assert!(open(&source).branch("production").is_none());
     w.fab.pubkey = text(&public);
     assert!(!w.fab.may_import());
     assert!(w.fab_look(), "{:?}", w.status);

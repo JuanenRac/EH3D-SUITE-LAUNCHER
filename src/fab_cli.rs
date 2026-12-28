@@ -269,7 +269,6 @@ fn sign(mut cli: Cli) -> Result<(), Failed> {
 fn import(mut cli: Cli) -> Result<(), Failed> {
     let yes = cli.flag("--yes");
     let replace = cli.flag("--replace");
-    let accept_unsigned = cli.flag("--accept-unsigned");
     let pubkeys: Vec<PathBuf> = cli
         .values("--pubkey")?
         .into_iter()
@@ -286,7 +285,7 @@ fn import(mut cli: Cli) -> Result<(), Failed> {
         .signatures
         .values()
         .any(|s| *s == eh3d_project::SignatureStatus::Invalid)
-        || (!looked.verified && !accept_unsigned)
+        || !looked.verified
         || (!looked.incoming.conflicts.is_empty() && !replace);
     if !blocked {
         if looked.nothing_new() {
@@ -297,13 +296,7 @@ fn import(mut cli: Cli) -> Result<(), Failed> {
             return Err(cli.refuse(Fab::NothingWritten, &[]));
         }
     }
-    let unverified = !looked.verified;
-    let (count, was_signed) = looked
-        .apply(replace, accept_unsigned)
-        .map_err(|e| cli.work(e))?;
-    if unverified {
-        cli.line(Fab::Warning, &[Fab::AcceptUnsigned.tr(cli.lang)]);
-    }
+    let (count, was_signed) = looked.apply(replace).map_err(|e| cli.work(e))?;
     cli.line(Fab::Imported, &[&count.to_string()]);
     if was_signed {
         cli.line(Fab::SignAgain, &[]);

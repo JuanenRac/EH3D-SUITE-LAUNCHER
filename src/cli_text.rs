@@ -549,7 +549,7 @@ const COMMANDS: [(&str, [&str; 8]); 22] = [
         ],
     ),
     (
-        "fabrication import FILE.eh3d RESULTS.eh3d [--pubkey KEY.pub] [--accept-unsigned] [--replace] [--yes]",
+        "fabrication import FILE.eh3d RESULTS.eh3d [--pubkey KEY.pub] [--replace] [--yes]",
         [
             "import the results a factory returned (without --yes it only shows them)",
             "importar los resultados que devuelve la fábrica (sin --yes solo los muestra)",
