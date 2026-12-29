@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.1.7] - Results without a signature are refused and factory packages from the launcher
+
 ### Security
 
 - **Results without a verified signature are always refused** when they are imported: the option `--accept-unsigned` and the box of the window are gone. A `launcher.cfg` that has such a line is still read, and the line has no effect.
