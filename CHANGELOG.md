@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- **The workflows are checked with zizmor** (advice below high severity), and the check of the third-party notices uses the tool of EH3D-COMMON v0.5.5, the version the program is already built against.
+
 ### Added
 
 - **Retiring an installed version** (`retire NAME VERSION --yes`, or the button of the window and its question): the folder of the version is moved to `.trash` inside the install folder. Nothing is deleted, only a version folder inside the install folder is moved, and not the one that is running.
