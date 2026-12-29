@@ -15,7 +15,7 @@ use crate::launch::Outcome;
 use crate::releases::{Row, State};
 use crate::settings::MIN_WINDOW;
 use crate::shot::{ShotRequest, ShotTheme, PATIENCE_FRAMES};
-use crate::store::{run_check, run_install};
+use crate::store::{run_check, run_install, run_update};
 use crate::window::{run_job, Dialog, DialogKind, LaunchJob, Window};
 use eframe::egui::{self, Color32, FontData, FontDefinitions, FontFamily, Stroke};
 use std::path::{Path, PathBuf};
@@ -38,6 +38,7 @@ type Finished = (String, Result<Outcome, String>);
 enum Work {
     Checked(Vec<Row>),
     Installed(Result<crate::install::Installed, String>),
+    Updated(Result<crate::updater::Report, String>),
 }
 
 /// What the person did in a dialog.
@@ -409,9 +410,11 @@ impl App {
             ui.label(egui::RichText::new(Msg::NoPrograms.tr(lang)).color(DIM));
         }
         let mut launch = None;
+        let mut update = None;
+        let can_update = self.win.settings.updater.is_some();
         egui::Grid::new("programs")
             .striped(true)
-            .num_columns(5)
+            .num_columns(if can_update { 6 } else { 5 })
             .show(ui, |ui| {
                 ui.label("");
                 for head in [Msg::Version, Msg::Maturity, Msg::State] {
@@ -440,11 +443,28 @@ impl App {
                     {
                         launch = Some(i);
                     }
+                    if can_update
+                        && crate::updater::repository(&p.module.name).is_some()
+                        && ui
+                            .add_enabled(
+                                free && !self.win.store.busy(),
+                                egui::Button::new(Msg::Update.tr(lang)),
+                            )
+                            .clicked()
+                    {
+                        update = Some(i);
+                    }
                     ui.end_row();
                 }
             });
         if let Some(job) = launch.and_then(|i| self.win.begin_launch(i)) {
             self.start(ctx, job);
+        }
+        if let Some(i) = update {
+            self.win.ask_update(i);
+        }
+        for line in &self.win.store.report {
+            ui.label(egui::RichText::new(line.as_str()).color(DIM));
         }
     }
 
@@ -474,9 +494,10 @@ impl App {
             ui.label(egui::RichText::new(Msg::NoneInstalled.tr(lang)).color(DIM));
         }
         let mut launch = None;
+        let mut retire = None;
         egui::Grid::new("installed")
             .striped(true)
-            .num_columns(3)
+            .num_columns(4)
             .show(ui, |ui| {
                 for (i, found) in self.win.store.installed.iter().enumerate() {
                     ui.label(found.repo.as_str());
@@ -491,11 +512,84 @@ impl App {
                     {
                         launch = Some(i);
                     }
+                    if ui
+                        .add_enabled(
+                            !self.win.store.busy() && !self.win.running.contains(&found.repo),
+                            egui::Button::new(Msg::Retire.tr(lang)),
+                        )
+                        .clicked()
+                    {
+                        retire = Some(i);
+                    }
                     ui.end_row();
                 }
             });
         if let Some(job) = launch.and_then(|i| self.win.begin_launch_installed(i)) {
             self.start(ctx, job);
+        }
+        if let Some(i) = retire {
+            self.win.ask_retire(i);
+        }
+    }
+
+    /// The question before a version is retired.
+    fn retire_window(&mut self, ctx: &egui::Context) {
+        let lang = self.win.lang;
+        let Some(found) = &self.win.store.retiring else {
+            return;
+        };
+        let question = fill(
+            Msg::RetireConfirm.tr(lang),
+            &[found.repo.as_str(), found.version.as_str()],
+        );
+        let (mut yes, mut no) = (false, false);
+        egui::Window::new(Msg::InstalledTitle.tr(lang))
+            .collapsible(false)
+            .resizable(false)
+            .show(ctx, |ui| {
+                ui.label(question);
+                ui.horizontal(|ui| {
+                    yes = ui.button(Msg::RetireYes.tr(lang)).clicked();
+                    no = ui.button(Msg::Cancel.tr(lang)).clicked();
+                });
+            });
+        if no {
+            self.win.cancel_retire();
+        }
+        if yes {
+            self.win.confirm_retire();
+        }
+    }
+
+    /// The question before EH3D-UPDATER is started.
+    fn update_window(&mut self, ctx: &egui::Context) {
+        let lang = self.win.lang;
+        let (Some(repo), Some(program)) = (
+            self.win.store.update_confirm,
+            self.win.settings.updater.as_ref(),
+        ) else {
+            return;
+        };
+        let program = program.display().to_string();
+        let question = fill(Msg::UpdateConfirm.tr(lang), &[repo, program.as_str()]);
+        let (mut yes, mut no) = (false, false);
+        egui::Window::new(Msg::Programs.tr(lang))
+            .collapsible(false)
+            .resizable(false)
+            .show(ctx, |ui| {
+                ui.label(question);
+                ui.horizontal(|ui| {
+                    yes = ui.button(Msg::UpdateYes.tr(lang)).clicked();
+                    no = ui.button(Msg::Cancel.tr(lang)).clicked();
+                });
+            });
+        if no {
+            self.win.cancel_update();
+        }
+        if yes {
+            if let Some(job) = self.win.confirm_update() {
+                self.work(ctx, move || Work::Updated(run_update(&job)));
+            }
         }
     }
 
@@ -741,6 +835,7 @@ impl eframe::App for App {
             match work {
                 Work::Checked(rows) => self.win.finish_check(rows),
                 Work::Installed(result) => self.win.finish_install(result),
+                Work::Updated(result) => self.win.finish_update(result),
             }
         }
         if ctx.input(|i| i.modifiers.command && i.key_pressed(egui::Key::O)) {
@@ -752,6 +847,8 @@ impl eframe::App for App {
         self.centre(ui);
         self.dialog_window(&ctx);
         self.confirm_window(&ctx);
+        self.retire_window(&ctx);
+        self.update_window(&ctx);
         self.shot_tick(&ctx);
     }
 }

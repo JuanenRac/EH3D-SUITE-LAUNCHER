@@ -13,6 +13,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 /// The file of the history, in the folder of the launcher.
 pub const HISTORY_FILE: &str = "history.txt";
+/// The record of what was installed and retired, in the folder of the launcher: the same lines, with the repository where a project has its path.
+pub const INSTALLS_FILE: &str = "installs.txt";
 /// The most lines that are kept; the oldest go.
 pub const MAX_ENTRIES: usize = 500;
 
@@ -25,10 +27,12 @@ pub enum Action {
     Saved,
     Packed,
     Unpacked,
+    Installed,
+    Retired,
 }
 
 impl Action {
-    pub const ALL: [Action; 7] = [
+    pub const ALL: [Action; 9] = [
         Action::Created,
         Action::Opened,
         Action::Added,
@@ -36,6 +40,8 @@ impl Action {
         Action::Saved,
         Action::Packed,
         Action::Unpacked,
+        Action::Installed,
+        Action::Retired,
     ];
 
     /// The word the file holds.
@@ -48,6 +54,8 @@ impl Action {
             Action::Saved => "saved",
             Action::Packed => "packed",
             Action::Unpacked => "unpacked",
+            Action::Installed => "installed",
+            Action::Retired => "retired",
         }
     }
 
@@ -61,6 +69,8 @@ impl Action {
             Action::Saved => Msg::ActSaved,
             Action::Packed => Msg::ActPacked,
             Action::Unpacked => Msg::ActUnpacked,
+            Action::Installed => Msg::ActInstalled,
+            Action::Retired => Msg::ActRetired,
         }
     }
 }
@@ -180,6 +190,24 @@ pub fn add(
         .map(|d| d.as_secs())
         .unwrap_or(0);
     add_at(path, time, action, project, detail, max_bytes)
+}
+
+/// A line of the record of installations (`installs.txt` in `dir`): the repository, the version and the folder.
+pub fn add_install(
+    dir: &Path,
+    action: Action,
+    repo: &str,
+    version: &str,
+    folder: &Path,
+    max_bytes: u64,
+) -> Result<(), String> {
+    add(
+        &dir.join(INSTALLS_FILE),
+        action,
+        repo,
+        &format!("{version}  {}", folder.display()),
+        max_bytes,
+    )
 }
 
 /// `add` with the time given.

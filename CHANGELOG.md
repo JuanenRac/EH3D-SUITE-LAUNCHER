@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **Retiring an installed version** (`retire NAME VERSION --yes`, or the button of the window and its question): the folder of the version is moved to `.trash` inside the install folder. Nothing is deleted, only a version folder inside the install folder is moved, and not the one that is running.
+- **A record of installations** (`installs`, kept in `installs.txt`): what was installed and retired, with the version and the folder.
+- **Update from the window** (`update NAME --yes`, or the button beside a program and its question): runs `eh3d-updater --cli update <project>` and shows what it told. It is offered only with `updater = FULL_PATH` in `launcher.cfg` (none by default). Tried with a stand-in program, not with the real updater; the window has not been looked at on a screen.
+
 ## [0.1.7] - Results without a signature are refused and factory packages from the launcher
 
 ### Security

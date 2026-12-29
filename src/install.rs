@@ -74,6 +74,41 @@ pub fn installed(root: &Path) -> Vec<Installed> {
     out
 }
 
+/// The folder of the install folder that retired versions are moved to. `installed` never looks in it.
+pub const TRASH_FOLDER: &str = ".trash";
+
+/// Retires an installed version: its folder is moved, whole, to `<install folder>/.trash/<repository>/<version>` (with `-2`, `-3`... when one is there already). Nothing is
+/// deleted. Only the folder of a version of a program that is inside the install folder is moved, never a link and never the version that is running this program.
+/// The caller asks the person first.
+pub fn retire(root: &Path, found: &Installed) -> Result<PathBuf, Failure> {
+    let app = find_app(&found.repo).ok_or_else(|| refused("this is not a program of the suite"))?;
+    if !root.is_absolute() || !is_version(&found.version) {
+        return Err(refused("this is not an installed version"));
+    }
+    let dir = version_dir(root, app, &found.version);
+    let real = fs::symlink_metadata(&dir).is_ok_and(|m| m.is_dir());
+    if !real || !crate::launch::is_inside(&dir, root) {
+        return Err(refused(format!(
+            "{} is not a folder inside the install folder",
+            dir.display()
+        )));
+    }
+    if std::env::current_exe().is_ok_and(|exe| crate::launch::is_inside(&exe, &dir)) {
+        return Err(refused("this version is the one that is running"));
+    }
+    let disk = |p: &Path, e: std::io::Error| Failure::Disk(format!("{}: {e}", p.display()));
+    let trash = root.join(TRASH_FOLDER).join(app.repo);
+    fs::create_dir_all(&trash).map_err(|e| disk(&trash, e))?;
+    let mut target = trash.join(&found.version);
+    let mut n = 1;
+    while fs::symlink_metadata(&target).is_ok() {
+        n += 1;
+        target = trash.join(format!("{}-{n}", found.version));
+    }
+    fs::rename(&dir, &target).map_err(|e| disk(&dir, e))?;
+    Ok(target)
+}
+
 /// The newest installed version of the program that `name` stands for (repository or program name).
 pub fn newest(root: &Path, name: &str) -> Option<Installed> {
     let app = find_app(name)?;

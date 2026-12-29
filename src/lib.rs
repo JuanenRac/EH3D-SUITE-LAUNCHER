@@ -30,4 +30,5 @@ pub mod settings;
 pub mod shot;
 pub mod sshsig;
 pub mod store;
+pub mod updater;
 pub mod window;

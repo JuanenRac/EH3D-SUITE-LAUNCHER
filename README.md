@@ -24,7 +24,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**Honesty check - what actually runs today:** a Rust library and a command line program (`eh3d-launcher`) with 290 tests that run on a computer: finds the programs of the suite by their manifests, starts them and starts them again when they fail, keeps the recent projects and writes and checks the project file with the SHA-256 of every file. A window (`eh3d-launcher-gui`, built with the `gui` feature) is written and its logic is tested, but it has not been looked at on a screen; nothing has been tried on a machine and nothing has been checked against a collection of real files.
+**Honesty check - what actually runs today:** a Rust library and a command line program (`eh3d-launcher`) with 298 tests that run on a computer: finds the programs of the suite by their manifests, starts them and starts them again when they fail, keeps the recent projects and writes and checks the project file with the SHA-256 of every file. A window (`eh3d-launcher-gui`, built with the `gui` feature) is written and its logic is tested, but it has not been looked at on a screen; nothing has been tried on a machine and nothing has been checked against a collection of real files.
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Version | `0.1.7` |
 | Maturity | Functional |
-| Tests | 290 |
+| Tests | 298 |
 | Stack | Rust |
 | On real hardware | Not tried: nothing here has run on a machine |
 
@@ -53,7 +53,7 @@ Each line is one part of this repository and the light says how far it is today.
 |---|---|---|
 | Core | 🟡 | finds the programs of the suite by their manifests, starts them and starts them again when they fail, keeps the recent projects and writes and checks the project file with the SHA-256 of every file; tested on a computer with normal and damaged input, not with a collection of real files. |
 | Command line | 🟡 | `eh3d-launcher` runs the same functions as the library and prints the result; every error comes back as a message and a non-zero exit code. |
-| Tests | 🟡 | 290 tests pass (`cargo test`), with normal cases, edge cases and damaged input, and a simulated program that crashes, is started again, waits longer each time and is given up on. |
+| Tests | 🟡 | 298 tests pass (`cargo test`), with normal cases, edge cases and damaged input, and a simulated program that crashes, is started again, waits longer each time and is given up on. |
 | Security | 🟡 | Plain safe Rust (`forbid(unsafe_code)`): nothing panics on the files it is given and a bad value is an error with its reason; no independent review. |
 | Window | 🟠 | Written (egui, `--features gui`, program `eh3d-launcher-gui`): the recent projects, open or create a project, add and remove its files with the checks of the command line, and the programs of the suite with a button to start each one; its logic is tested, but it has not been looked at on a screen yet. It can also save an archive project, shows its history and takes entries out of the recent list. |
 | Real hardware | 🔴 | Not tried: nothing here has been run on a machine. |
@@ -69,6 +69,7 @@ Each line is one part of this repository and the light says how far it is today.
 * **Local manufacture, with no server** (`src/fabrication.rs`): for a `.eh3d` project, the branches of manufacture it holds, a new signed package for a factory by profile, the signature of the project and the import of the results that come back, with `eh3d-launcher fabrication ...` or the section of the window. The steps are those of `eh3d-project` of EH3D-COMMON and give the same bytes. Nothing is written before it has been shown; tried with made-up projects only, not with a factory.
 * **Finding and restarting:** the binary of a program is found by the `[[bin]]` name of its `Cargo.toml` (`eh3d-camdebug`, `eh3d-pnp`...), and a program the operator ended on purpose (a signal) or that refused its arguments (exit code 1 or 2) is not started again: only a crash is.
 * **The window** (`src/window.rs`, `src/gui.rs`; `--features gui`, program `eh3d-launcher-gui`): the recent projects, open or create a project, add and remove its files with the same checks as `add-layer`, and the programs of the suite with a button to start each one with the project. The state, the actions, the settings and the words are plain code with tests; the drawing is thin. Written, not seen on a screen yet.
+* **Installed versions and updates:** `retire` (or the button of the window, after a question) moves an installed version to the folder `.trash` of the installed programs and deletes nothing; `installs` shows what was installed and retired; with `updater = FULL_PATH` in `launcher.cfg`, `update` (or the button beside a program, after a question) runs EH3D-UPDATER for that project and shows what it told. Not tried with the real updater.
 
 ## 🧩 Role in EH3D
 
@@ -124,6 +125,9 @@ eh3d-launcher history [PROJECT]                  what was done with the projects
 eh3d-launcher updates                            the published versions of the programs (needs check_updates = on)
 eh3d-launcher installed                          the programs installed from the releases
 eh3d-launcher install NAME [--yes]               install the latest release, checked against its signed record
+eh3d-launcher retire NAME VERSION [--yes]        move an installed version to the trash folder (never deleted)
+eh3d-launcher installs                           what was installed and retired
+eh3d-launcher update NAME [--yes]                update a program with EH3D-UPDATER (needs updater = FULL_PATH)
 eh3d-launcher fabrication list FILE.eh3d         the branches of manufacture of a project
 eh3d-launcher fabrication profiles               the profiles of a package for manufacture
 eh3d-launcher fabrication export FILE OUT --profile NAME [--key KEYFILE] [--yes]   a signed package for a factory
@@ -135,7 +139,7 @@ eh3d-launcher-gui [--shot FILE.png ...]          the window (a build with --feat
 
 ## ⚙️ Configuration
 
-The configuration file is `launcher.cfg` in the folder of the launcher, read by `launch` and by the window: its line `workspace = FULL_PATH` is the folder the programs are started from (only the known programs of the suite are started), and the optional lines `language`, `max_restarts`, `backoff_ms`, `window_width` and `window_height` set the language of the window, how many times a program that crashed is started again, the waiting time and the size of the window. `launcher.cfg.example` lists every key with its default and its limits. Apart from it, what a person chooses is given as arguments of the command line (see Interfaces) and every default is written in the help of the command (`eh3d-launcher help`). The limits of a value are named constants of the code and are covered by tests. The lines `check_updates = on` (off by default) and `install_dir = FULL_PATH` (default: the folder `apps` of the launcher) govern the published versions.
+The configuration file is `launcher.cfg` in the folder of the launcher, read by `launch` and by the window: its line `workspace = FULL_PATH` is the folder the programs are started from (only the known programs of the suite are started), and the optional lines `language`, `max_restarts`, `backoff_ms`, `window_width` and `window_height` set the language of the window, how many times a program that crashed is started again, the waiting time and the size of the window. `launcher.cfg.example` lists every key with its default and its limits. Apart from it, what a person chooses is given as arguments of the command line (see Interfaces) and every default is written in the help of the command (`eh3d-launcher help`). The limits of a value are named constants of the code and are covered by tests. The lines `check_updates = on` (off by default) and `install_dir = FULL_PATH` (default: the folder `apps` of the launcher) govern the published versions. The line `updater = FULL_PATH` (none by default) names the program of EH3D-UPDATER that `update` may run.
 
 ## 🚀 Quick start
 
@@ -156,7 +160,7 @@ To take a picture of the window without opening it by hand, run it with `--shot 
 
 ## 🧪 Testing
 
-The suite has 290 tests (`cargo test`, run on Windows and Linux in the CI). They check the normal cases, the edge cases and damaged input: empty files, garbage and cut files never panic. The CI also runs `cargo fmt --check`, `cargo clippy` (also with `--features gui`) with warnings as errors and `python -I tools/ci_validate.py`.
+The suite has 298 tests (`cargo test`, run on Windows and Linux in the CI). They check the normal cases, the edge cases and damaged input: empty files, garbage and cut files never panic. The CI also runs `cargo fmt --check`, `cargo clippy` (also with `--features gui`) with warnings as errors and `python -I tools/ci_validate.py`.
 
 ## 🏗️ Build & Release
 
@@ -202,6 +206,7 @@ EH3D-SUITE-LAUNCHER/
 │   ├── shot.rs                                  the picture mode of the window (--shot): its arguments, read and checked without a screen
 │   ├── sshsig.rs                                the check of the OpenSSH signature of the release key
 │   ├── store.rs                                 the part of the window about published versions and installed programs
+│   ├── updater.rs                               the calls to EH3D-UPDATER (only with updater = FULL_PATH)
 │   └── window.rs                                the state of the window, no screen needed: programs, projects, files and launching
 ├── tests/
 │   ├── fabrication.rs                           tests of local manufacture, against eh3d-project when it is named

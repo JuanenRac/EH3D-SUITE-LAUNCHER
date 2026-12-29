@@ -24,7 +24,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**正直さの確認 - 現在実際に動くもの：** Rust ライブラリとコマンドライン プログラム（`eh3d-launcher`）で、コンピューター上で実行される 290 件のテストがあります：マニフェストからスイートのプログラムを見つけて起動し、失敗したら再起動し、最近のプロジェクトを保持し、各ファイルの SHA-256 付きでプロジェクト ファイルを書き込み・検証します。ウィンドウ（`eh3d-launcher-gui`、`gui` 機能でビルド）は書かれ、そのロジックはテスト済みですが、画面での確認はしていません。機械では何も試しておらず、実際のファイルの集まりでも確認していません。
+**正直さの確認 - 現在実際に動くもの：** Rust ライブラリとコマンドライン プログラム（`eh3d-launcher`）で、コンピューター上で実行される 298 件のテストがあります：マニフェストからスイートのプログラムを見つけて起動し、失敗したら再起動し、最近のプロジェクトを保持し、各ファイルの SHA-256 付きでプロジェクト ファイルを書き込み・検証します。ウィンドウ（`eh3d-launcher-gui`、`gui` 機能でビルド）は書かれ、そのロジックはテスト済みですが、画面での確認はしていません。機械では何も試しておらず、実際のファイルの集まりでも確認していません。
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | バージョン | `0.1.7` |
 | 成熟度 | 機能する |
-| テスト | 290 |
+| テスト | 298 |
 | 技術スタック | Rust |
 | 実機での動作 | 未試験：ここにあるものは機械で動かしたことがありません |
 
@@ -53,7 +53,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|---|
 | コア | 🟡 | マニフェストからスイートのプログラムを見つけて起動し、失敗したら再起動し、最近のプロジェクトを保持し、各ファイルの SHA-256 付きでプロジェクト ファイルを書き込み・検証します。コンピューター上で通常入力と破損入力でテスト済み。実際のファイルの集まりでは未確認。 |
 | コマンドライン | 🟡 | `eh3d-launcher` はライブラリと同じ関数を実行して結果を表示します。エラーはメッセージと 0 以外の終了コードで返ります。 |
-| テスト | 🟡 | 290 件のテストが通ります（`cargo test`）。通常ケース、境界ケース、破損入力に加え、異常終了し、再起動され、そのたびに待ち時間が延び、最後に断念される模擬プログラムを含みます。 |
+| テスト | 🟡 | 298 件のテストが通ります（`cargo test`）。通常ケース、境界ケース、破損入力に加え、異常終了し、再起動され、そのたびに待ち時間が延び、最後に断念される模擬プログラムを含みます。 |
 | セキュリティ | 🟡 | 安全な Rust のみ（`forbid(unsafe_code)`）。受け取ったファイルでパニックせず、不正な値は理由付きのエラーになります。独立したレビューはありません。 |
 | ウィンドウ | 🟠 | 作成済み（egui、`--features gui`、プログラム `eh3d-launcher-gui`）：最近のプロジェクト、プロジェクトを開く／作成する、コマンドラインと同じ検証でファイルを追加・削除する、スイートのプログラムを一覧しボタンで起動する。ロジックはテスト済みですが、まだ画面での確認はしていません。アーカイブのプロジェクトの保存、履歴の表示、最近の一覧からの削除もできます。 |
 | 実機 | 🔴 | 未試験：ここにあるものは機械で実行したことがありません。 |
@@ -69,6 +69,7 @@ GPL-3.0-or-later - see LICENSE
 * **サーバー不要のローカル製造**（`src/fabrication.rs`）：`.eh3d` プロジェクトの製造ブランチの表示、プロファイル別の工場向け署名付きパッケージの作成、プロジェクトへの署名、戻ってきた結果の取り込みを、`eh3d-launcher fabrication ...` またはウィンドウの区画で行います。手順は EH3D-COMMON の `eh3d-project` と同じで、同じバイト列になります。表示する前には何も書き込みません。作り物のプロジェクトでのみ試しており、実際の工場では未確認です。
 * **検索と再起動：** プログラムのバイナリは `Cargo.toml` の `[[bin]]` 名（`eh3d-camdebug`、`eh3d-pnp` など）で見つかります。オペレーターが意図して終了した（シグナル）プログラムや、引数を拒否した（終了コード 1 または 2）プログラムは再起動されず、クラッシュした場合だけ再起動されます。
 * **ウィンドウ**（`src/window.rs`、`src/gui.rs`；`--features gui`、プログラム `eh3d-launcher-gui`）：最近のプロジェクト、プロジェクトを開く／作成する、`add-layer` と同じ検証でファイルを追加・削除する、スイートのプログラムをプロジェクト付きでボタンから起動する。状態、操作、設定、文言はテスト付きの単純なコードで、描画は薄い層です。作成済みですが、まだ画面では確認していません。
+* **インストール済みの版と更新：** `retire`（またはウィンドウのボタン、確認の後）はインストール済みの版をインストール先の `.trash` フォルダに移動し、何も削除しません。`installs` はインストールと撤去の記録を表示します。`launcher.cfg` に `updater = フルパス` があれば、`update`（またはプログラム横のボタン、確認の後）がそのプロジェクトに対して EH3D-UPDATER を実行し、その出力を表示します。実際のアップデーターでは未確認です。
 
 ## 🧩 EH3D での役割
 
@@ -124,6 +125,9 @@ eh3d-launcher history [PROJECT]                  what was done with the projects
 eh3d-launcher updates                            the published versions of the programs (needs check_updates = on)
 eh3d-launcher installed                          the programs installed from the releases
 eh3d-launcher install NAME [--yes]               install the latest release, checked against its signed record
+eh3d-launcher retire NAME VERSION [--yes]        インストール済みの版をごみ箱フォルダに移動する（削除はしない）
+eh3d-launcher installs                           インストールと撤去の記録
+eh3d-launcher update NAME [--yes]                EH3D-UPDATER でプログラムを更新する（updater = フルパス が必要）
 eh3d-launcher fabrication list FILE.eh3d         the branches of manufacture of a project
 eh3d-launcher fabrication profiles               the profiles of a package for manufacture
 eh3d-launcher fabrication export FILE OUT --profile NAME [--key KEYFILE] [--yes]   a signed package for a factory
@@ -135,7 +139,7 @@ eh3d-launcher-gui [--shot FILE.png ...]          the window (a build with --feat
 
 ## ⚙️ 設定
 
-設定ファイルはランチャーのフォルダにある `launcher.cfg` で、`launch` とウィンドウが読みます。その `workspace = フルパス` の行がプログラムを起動するフォルダです（起動するのはスイートの既知のプログラムのみ）。任意の行 `language`、`max_restarts`、`backoff_ms`、`window_width`、`window_height` で、ウィンドウの言語、クラッシュしたプログラムを再起動する回数、待ち時間、ウィンドウの大きさを指定します。`launcher.cfg.example` にすべてのキーと既定値、上限を載せています。それ以外は、選択は（インターフェースを参照）コマンドラインの引数で渡し、各既定値はコマンドのヘルプ（`eh3d-launcher help`）に書かれています。値の上限はコード内の名前付き定数で、テストで確認されています。公開バージョンは `check_updates = on`（既定は無効）と `install_dir = フルパス`（既定：ランチャーの `apps` フォルダ）の行で設定します。
+設定ファイルはランチャーのフォルダにある `launcher.cfg` で、`launch` とウィンドウが読みます。その `workspace = フルパス` の行がプログラムを起動するフォルダです（起動するのはスイートの既知のプログラムのみ）。任意の行 `language`、`max_restarts`、`backoff_ms`、`window_width`、`window_height` で、ウィンドウの言語、クラッシュしたプログラムを再起動する回数、待ち時間、ウィンドウの大きさを指定します。`launcher.cfg.example` にすべてのキーと既定値、上限を載せています。それ以外は、選択は（インターフェースを参照）コマンドラインの引数で渡し、各既定値はコマンドのヘルプ（`eh3d-launcher help`）に書かれています。値の上限はコード内の名前付き定数で、テストで確認されています。公開バージョンは `check_updates = on`（既定は無効）と `install_dir = フルパス`（既定：ランチャーの `apps` フォルダ）の行で設定します。`updater = フルパス` の行（既定ではなし）は、`update` が実行できる EH3D-UPDATER のプログラムを指定します。
 
 ## 🚀 クイックスタート
 
@@ -156,7 +160,7 @@ cargo run --release --features gui --bin eh3d-launcher-gui -- --shot screen.png 
 
 ## 🧪 テスト
 
-テストは 290 件あります（`cargo test`、CI では Windows と Linux で実行）。通常ケース、境界ケース、破損入力を確認し、空のファイル、ゴミデータ、途中で切れたファイルでもパニックしません。CI は `cargo fmt --check`、警告をエラーにした `cargo clippy` （`--features gui` でも）、`python -I tools/ci_validate.py` も実行します。
+テストは 298 件あります（`cargo test`、CI では Windows と Linux で実行）。通常ケース、境界ケース、破損入力を確認し、空のファイル、ゴミデータ、途中で切れたファイルでもパニックしません。CI は `cargo fmt --check`、警告をエラーにした `cargo clippy` （`--features gui` でも）、`python -I tools/ci_validate.py` も実行します。
 
 ## 🏗️ ビルドとリリース
 
@@ -202,6 +206,7 @@ EH3D-SUITE-LAUNCHER/
 │   ├── shot.rs                                  ウィンドウの画像モード（--shot）：画面なしで読み取り・検証される引数
 │   ├── sshsig.rs                                リリース鍵の OpenSSH 署名の検証
 │   ├── store.rs                                 ウィンドウの公開バージョンとインストール済みプログラムの部分
+│   ├── updater.rs                               EH3D-UPDATER の呼び出し（updater = フルパス がある場合のみ）
 │   └── window.rs                                画面なしのウィンドウの状態：プログラム、プロジェクト、ファイル、起動
 ├── tests/
 │   ├── fabrication.rs                           ローカル製造のテスト（指定があれば eh3d-project と比較）

@@ -23,6 +23,7 @@ use eh3d_suite_launcher::registry::{
 };
 use eh3d_suite_launcher::releases::{self, Channel, State};
 use eh3d_suite_launcher::settings::Settings;
+use eh3d_suite_launcher::updater;
 use std::env;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -188,6 +189,12 @@ fn run(mut args: Vec<String>) -> Result<(), Fail> {
             installed_command(lang)
         }
         "install" => install_command(a),
+        "retire" => retire_command(a),
+        "installs" => {
+            a.exactly(0)?;
+            installs_command(lang)
+        }
+        "update" => update_command(a),
         "fabrication" => fab_cli::run(a.rest, lang).map_err(|f| {
             if f.usage {
                 Fail::Usage(f.why)
@@ -547,6 +554,13 @@ fn install_command(mut a: Args) -> Result<(), Fail> {
     }
     let done =
         install::install(&channel, app, &release, label, &root).map_err(|e| e.to_string())?;
+    note_install(
+        lang,
+        Action::Installed,
+        &done.repo,
+        &done.version,
+        &done.dir,
+    );
     println!(
         "{}",
         fill(
@@ -555,6 +569,82 @@ fn install_command(mut a: Args) -> Result<(), Fail> {
         )
     );
     Ok(())
+}
+
+/// Writes a line of the record of installations; a record that cannot be written does not undo what was done.
+fn note_install(lang: Lang, action: Action, repo: &str, version: &str, dir: &Path) {
+    let written = max_bytes()
+        .and_then(|max| history::add_install(&data_dir(), action, repo, version, dir, max));
+    if let Err(e) = written {
+        eprintln!("{}", Say::Note.say(lang, &[&e]));
+    }
+}
+
+fn retire_command(mut a: Args) -> Result<(), Fail> {
+    let yes = a.flag("--yes");
+    let lang = a.lang;
+    let args = a.exactly(2)?;
+    let (name, version) = (args[0].clone(), args[1].clone());
+    let root = Settings::load(&data_dir())?.install_root(&data_dir());
+    let app = releases::find_app(&name)
+        .ok_or_else(|| message(Msg::UnknownProgram, lang.code(), &name))?;
+    let found = install::installed(&root)
+        .into_iter()
+        .find(|i| i.repo == app.repo && i.version == version)
+        .ok_or_else(|| Say::NotInstalled.say(lang, &[app.repo, &version]))?;
+    if !yes {
+        let dir = found.dir.display().to_string();
+        println!("{}", Say::RetirePlan.say(lang, &[app.repo, &version, &dir]));
+        return Err(Fail::Work(Say::NeedYesRetire.say(lang, &[])));
+    }
+    let moved = install::retire(&root, &found).map_err(|e| e.to_string())?;
+    note_install(lang, Action::Retired, app.repo, &version, &moved);
+    println!(
+        "{}",
+        fill(
+            Word::Retired.tr(lang),
+            &[app.repo, &version, &moved.display().to_string()]
+        )
+    );
+    Ok(())
+}
+
+fn installs_command(lang: Lang) -> Result<(), Fail> {
+    let entries = history::load(&data_dir().join(history::INSTALLS_FILE), max_bytes()?)?;
+    for e in &entries {
+        println!("{}", e.text(lang));
+    }
+    if entries.is_empty() {
+        println!("{}", Word::NoHistory.tr(lang));
+    }
+    Ok(())
+}
+
+fn update_command(mut a: Args) -> Result<(), Fail> {
+    let yes = a.flag("--yes");
+    let lang = a.lang;
+    let name = a.exactly(1)?[0].clone();
+    let config = data_dir().join(CONFIG_FILE).display().to_string();
+    let program = Settings::load(&data_dir())?
+        .updater
+        .ok_or_else(|| Say::NoUpdater.say(lang, &[&config]))?;
+    let repo = updater::repository(&name)
+        .ok_or_else(|| message(Msg::UnknownProgram, lang.code(), &name))?;
+    if !yes {
+        let shown = program.display().to_string();
+        println!("{}", Say::UpdatePlan.say(lang, &[&shown, repo]));
+        return Err(Fail::Work(Say::NeedYesUpdate.say(lang, &[])));
+    }
+    let report = updater::run(&program, repo)?;
+    for line in &report.lines {
+        println!("{line}");
+    }
+    if report.ok {
+        println!("{}", fill(Word::Updated.tr(lang), &[repo]));
+        Ok(())
+    } else {
+        Err(Fail::Work(fill(Word::UpdateFailed.tr(lang), &[repo])))
+    }
 }
 
 /// The sentence of a list of files that are all there.

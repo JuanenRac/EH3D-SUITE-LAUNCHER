@@ -24,7 +24,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**诚实检查 - 当前真正能运行的内容：** 一个 Rust 库和一个命令行程序（`eh3d-launcher`），有 290 个在电脑上运行的测试：通过清单找到套件的程序，启动它们并在失败时重新启动，保存最近的项目，并用每个文件的 SHA-256 写入和校验项目文件。窗口（`eh3d-launcher-gui`，用 `gui` 特性构建）已编写，其逻辑已测试，但尚未在屏幕上看过；没有在机器上试过任何东西，也没有用大量真实文件验证过。
+**诚实检查 - 当前真正能运行的内容：** 一个 Rust 库和一个命令行程序（`eh3d-launcher`），有 298 个在电脑上运行的测试：通过清单找到套件的程序，启动它们并在失败时重新启动，保存最近的项目，并用每个文件的 SHA-256 写入和校验项目文件。窗口（`eh3d-launcher-gui`，用 `gui` 特性构建）已编写，其逻辑已测试，但尚未在屏幕上看过；没有在机器上试过任何东西，也没有用大量真实文件验证过。
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | 版本 | `0.1.7` |
 | 成熟度 | 可用 |
-| 测试 | 290 |
+| 测试 | 298 |
 | 技术栈 | Rust |
 | 真实硬件 | 未试过：这里的任何内容都没有在机器上运行过 |
 
@@ -53,7 +53,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|---|
 | 核心 | 🟡 | 通过清单找到套件的程序，启动它们并在失败时重新启动，保存最近的项目，并用每个文件的 SHA-256 写入和校验项目文件；已在电脑上用正常和损坏的输入测试，未用大量真实文件验证。 |
 | 命令行 | 🟡 | `eh3d-launcher` 运行与库相同的函数并打印结果；每个错误都以消息和非零退出码返回。 |
-| 测试 | 🟡 | 290 个测试通过（`cargo test`），包含正常情况、边界情况和损坏的输入，以及一个会崩溃、被重新启动、每次等待更久并最终被放弃的模拟程序。 |
+| 测试 | 🟡 | 298 个测试通过（`cargo test`），包含正常情况、边界情况和损坏的输入，以及一个会崩溃、被重新启动、每次等待更久并最终被放弃的模拟程序。 |
 | 安全 | 🟡 | 纯安全 Rust（`forbid(unsafe_code)`）：处理收到的文件时不会 panic，错误的值会返回带原因的错误；没有独立审查。 |
 | 窗口 | 🟠 | 已编写（egui，`--features gui`，程序 `eh3d-launcher-gui`）：最近的项目、打开或新建项目、用与命令行相同的检查添加和移除其文件，以及套件的程序（每个都有启动按钮）；其逻辑已测试，但尚未在屏幕上看过。它还能保存压缩包项目、显示历史记录，并从最近列表中移除条目。 |
 | 真实硬件 | 🔴 | 未试过：这里的任何内容都没有在机器上运行过。 |
@@ -69,6 +69,7 @@ GPL-3.0-or-later - see LICENSE
 * **无需服务器的本地制造**（`src/fabrication.rs`）：针对 `.eh3d` 项目，查看制造分支、按配置文件生成给工厂的新签名包、为项目签名、导入返回的结果，可用 `eh3d-launcher fabrication ...` 或窗口中的区域。步骤与 EH3D-COMMON 的 `eh3d-project` 相同，生成的字节一致。未先显示的内容不会写入；仅用虚构项目试过，未与工厂实测。
 * **查找与重启：** 程序的可执行文件按其 `Cargo.toml` 中的 `[[bin]]` 名称查找（`eh3d-camdebug`、`eh3d-pnp` 等）；操作员有意结束的程序（信号）或拒绝了参数的程序（退出码 1 或 2）不会重启，只有崩溃才会。
 * **窗口**（`src/window.rs`、`src/gui.rs`；`--features gui`，程序 `eh3d-launcher-gui`）：最近的项目、打开或新建项目、用与 `add-layer` 相同的检查添加和移除其文件，以及套件的程序（用按钮带着项目启动每一个）。状态、操作、设置和文字都是有测试的普通代码；绘制层很薄。已编写，尚未在屏幕上看过。
+* **已安装版本与更新：** `retire`（或窗口按钮，确认后）把已安装的版本移到已安装程序的 `.trash` 文件夹，不删除任何内容；`installs` 显示安装和停用的记录；在 `launcher.cfg` 中写入 `updater = 完整路径` 后，`update`（或程序旁的按钮，确认后）会为该项目运行 EH3D-UPDATER 并显示其输出。未用真实的更新程序试过。
 
 ## 🧩 在 EH3D 中的角色
 
@@ -124,6 +125,9 @@ eh3d-launcher history [PROJECT]                  what was done with the projects
 eh3d-launcher updates                            the published versions of the programs (needs check_updates = on)
 eh3d-launcher installed                          the programs installed from the releases
 eh3d-launcher install NAME [--yes]               install the latest release, checked against its signed record
+eh3d-launcher retire NAME VERSION [--yes]        把已安装的版本移到回收文件夹（绝不删除）
+eh3d-launcher installs                           已安装和已停用的记录
+eh3d-launcher update NAME [--yes]                用 EH3D-UPDATER 更新程序（需要 updater = 完整路径）
 eh3d-launcher fabrication list FILE.eh3d         the branches of manufacture of a project
 eh3d-launcher fabrication profiles               the profiles of a package for manufacture
 eh3d-launcher fabrication export FILE OUT --profile NAME [--key KEYFILE] [--yes]   a signed package for a factory
@@ -135,7 +139,7 @@ eh3d-launcher-gui [--shot FILE.png ...]          the window (a build with --feat
 
 ## ⚙️ 配置
 
-配置文件是启动器文件夹中的 `launcher.cfg`，由 `launch` 和窗口读取：其中的 `workspace = 完整路径` 一行是启动程序所在的文件夹（只启动套件中已知的程序），可选的 `language`、`max_restarts`、`backoff_ms`、`window_width` 和 `window_height` 行设置窗口的语言、崩溃的程序重新启动的次数、等待时间和窗口大小。`launcher.cfg.example` 列出了每个键及其默认值和限制。除此之外，用户的选择通过命令行参数给出（见接口），每个默认值都写在命令的帮助中（`eh3d-launcher help`）。值的限制是代码中的具名常量，并有测试覆盖。已发布版本由 `check_updates = on`（默认关闭）和 `install_dir = 完整路径`（默认：启动器的 `apps` 文件夹）两行控制。
+配置文件是启动器文件夹中的 `launcher.cfg`，由 `launch` 和窗口读取：其中的 `workspace = 完整路径` 一行是启动程序所在的文件夹（只启动套件中已知的程序），可选的 `language`、`max_restarts`、`backoff_ms`、`window_width` 和 `window_height` 行设置窗口的语言、崩溃的程序重新启动的次数、等待时间和窗口大小。`launcher.cfg.example` 列出了每个键及其默认值和限制。除此之外，用户的选择通过命令行参数给出（见接口），每个默认值都写在命令的帮助中（`eh3d-launcher help`）。值的限制是代码中的具名常量，并有测试覆盖。已发布版本由 `check_updates = on`（默认关闭）和 `install_dir = 完整路径`（默认：启动器的 `apps` 文件夹）两行控制。`updater = 完整路径` 这一行（默认没有）指定 `update` 可以运行的 EH3D-UPDATER 程序。
 
 ## 🚀 快速开始
 
@@ -156,7 +160,7 @@ cargo run --release --features gui --bin eh3d-launcher-gui -- --shot screen.png 
 
 ## 🧪 测试
 
-测试套件有 290 个测试（`cargo test`，CI 在 Windows 和 Linux 上运行）。它们检查正常情况、边界情况和损坏的输入：空文件、乱码和被截断的文件绝不会 panic。CI 还运行 `cargo fmt --check`、把警告当作错误的 `cargo clippy` （也包括 `--features gui`） 以及 `python -I tools/ci_validate.py`。
+测试套件有 298 个测试（`cargo test`，CI 在 Windows 和 Linux 上运行）。它们检查正常情况、边界情况和损坏的输入：空文件、乱码和被截断的文件绝不会 panic。CI 还运行 `cargo fmt --check`、把警告当作错误的 `cargo clippy` （也包括 `--features gui`） 以及 `python -I tools/ci_validate.py`。
 
 ## 🏗️ 构建与发布
 
@@ -202,6 +206,7 @@ EH3D-SUITE-LAUNCHER/
 │   ├── shot.rs                                  窗口的截图模式（--shot）：无需屏幕即可读取和检查其参数
 │   ├── sshsig.rs                                校验发布密钥的 OpenSSH 签名
 │   ├── store.rs                                 窗口中关于已发布版本和已安装程序的部分
+│   ├── updater.rs                               对 EH3D-UPDATER 的调用（仅当有 updater = 完整路径 时）
 │   └── window.rs                                无需屏幕的窗口状态：程序、项目、文件和启动
 ├── tests/
 │   ├── fabrication.rs                           本地制造测试（指定时与 eh3d-project 对比）

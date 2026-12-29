@@ -27,3 +27,7 @@ check_updates = off
 
 # Where the programs installed from the releases are kept, one folder per version (a full path). Without the line: the folder apps of the launcher.
 # install_dir = C:\EH3D-apps
+
+# The program of EH3D-UPDATER that the command update and the button Update may run (a full path). Without the line, the default, nothing of it is offered.
+# The updater keeps its own settings: the launcher only gives it the name of the project.
+# updater = C:\EH3D\eh3d-updater.exe

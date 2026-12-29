@@ -340,6 +340,19 @@
           }
         },
         {
+          "name": "updater.rs",
+          "desc": {
+            "en": "the calls to EH3D-UPDATER (only with updater = FULL_PATH)",
+            "es": "las llamadas a EH3D-UPDATER (solo con updater = RUTA_COMPLETA)",
+            "de": "die Aufrufe von EH3D-UPDATER (nur mit updater = VOLLSTÄNDIGER_PFAD)",
+            "fr": "les appels à EH3D-UPDATER (seulement avec updater = CHEMIN_COMPLET)",
+            "it": "le chiamate a EH3D-UPDATER (solo con updater = PERCORSO_COMPLETO)",
+            "ja": "EH3D-UPDATER の呼び出し（updater = フルパス がある場合のみ）",
+            "zh": "对 EH3D-UPDATER 的调用（仅当有 updater = 完整路径 时）",
+            "pt": "as chamadas ao EH3D-UPDATER (só com updater = CAMINHO_COMPLETO)"
+          }
+        },
+        {
           "name": "window.rs",
           "desc": {
             "en": "the state of the window, no screen needed: programs, projects, files and launching",

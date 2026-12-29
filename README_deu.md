@@ -24,7 +24,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**Ehrlichkeitscheck - was heute wirklich läuft:** eine Rust-Bibliothek und ein Kommandozeilenprogramm (`eh3d-launcher`) mit 290 Tests, die auf einem Computer laufen: findet die Programme der Suite über ihre Manifeste, startet sie und startet sie bei Fehlern neu, führt die zuletzt verwendeten Projekte und schreibt und prüft die Projektdatei mit dem SHA-256 jeder Datei. Ein Fenster (`eh3d-launcher-gui`, mit dem Feature `gui` gebaut) ist geschrieben und seine Logik getestet, aber es wurde nicht auf einem Bildschirm angesehen; nichts wurde an einer Maschine ausprobiert und nichts an einer Sammlung echter Dateien geprüft.
+**Ehrlichkeitscheck - was heute wirklich läuft:** eine Rust-Bibliothek und ein Kommandozeilenprogramm (`eh3d-launcher`) mit 298 Tests, die auf einem Computer laufen: findet die Programme der Suite über ihre Manifeste, startet sie und startet sie bei Fehlern neu, führt die zuletzt verwendeten Projekte und schreibt und prüft die Projektdatei mit dem SHA-256 jeder Datei. Ein Fenster (`eh3d-launcher-gui`, mit dem Feature `gui` gebaut) ist geschrieben und seine Logik getestet, aber es wurde nicht auf einem Bildschirm angesehen; nichts wurde an einer Maschine ausprobiert und nichts an einer Sammlung echter Dateien geprüft.
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Version | `0.1.7` |
 | Reifegrad | Funktionsfähig |
-| Tests | 290 |
+| Tests | 298 |
 | Technologie-Stack | Rust |
 | Auf echter Hardware | Nicht erprobt: nichts davon lief an einer Maschine |
 
@@ -53,7 +53,7 @@ Jede Zeile ist ein Teil dieses Repositorys, und die Ampel sagt, wie weit er heut
 |---|---|---|
 | Kern | 🟡 | findet die Programme der Suite über ihre Manifeste, startet sie und startet sie bei Fehlern neu, führt die zuletzt verwendeten Projekte und schreibt und prüft die Projektdatei mit dem SHA-256 jeder Datei; am Computer mit normalen und beschädigten Eingaben getestet, nicht mit einer Sammlung echter Dateien. |
 | Kommandozeile | 🟡 | `eh3d-launcher` führt dieselben Funktionen wie die Bibliothek aus und gibt das Ergebnis aus; jeder Fehler kommt als Meldung mit einem Exit-Code ungleich null zurück. |
-| Tests | 🟡 | 290 Tests bestehen (`cargo test`), mit Normalfällen, Grenzfällen und beschädigten Eingaben sowie einem simulierten Programm, das abstürzt, neu gestartet wird, jedes Mal länger wartet und aufgegeben wird. |
+| Tests | 🟡 | 298 Tests bestehen (`cargo test`), mit Normalfällen, Grenzfällen und beschädigten Eingaben sowie einem simulierten Programm, das abstürzt, neu gestartet wird, jedes Mal länger wartet und aufgegeben wird. |
 | Sicherheit | 🟡 | Reines sicheres Rust (`forbid(unsafe_code)`): nichts gerät bei den übergebenen Dateien in Panik und ein schlechter Wert ist ein Fehler mit Begründung; keine unabhängige Prüfung. |
 | Fenster | 🟠 | Geschrieben (egui, `--features gui`, Programm `eh3d-launcher-gui`): die letzten Projekte, Projekt öffnen oder anlegen, seine Dateien mit den Prüfungen der Kommandozeile hinzufügen und entfernen, und die Programme der Suite mit einer Schaltfläche zum Starten jedes Programms; seine Logik ist getestet, aber es wurde noch nicht auf einem Bildschirm angesehen. Außerdem speichert es ein Archivprojekt, zeigt seinen Verlauf und entfernt Einträge aus der Liste der letzten Projekte. |
 | Echte Hardware | 🔴 | Nicht erprobt: nichts davon wurde an einer Maschine ausgeführt. |
@@ -69,6 +69,7 @@ Jede Zeile ist ein Teil dieses Repositorys, und die Ampel sagt, wie weit er heut
 * **Lokale Fertigung ohne Server** (`src/fabrication.rs`): für ein `.eh3d`-Projekt seine Fertigungszweige, ein neues signiertes Paket für die Fertigung je nach Profil, die Signatur des Projekts und der Import der zurückkommenden Ergebnisse, mit `eh3d-launcher fabrication ...` oder dem Abschnitt im Fenster. Die Schritte sind die von `eh3d-project` aus EH3D-COMMON und ergeben dieselben Bytes. Nichts wird geschrieben, ohne vorher angezeigt zu werden; nur mit erfundenen Projekten erprobt, nicht mit einer Fertigung.
 * **Finden und Neustart:** Die Programmdatei wird über den `[[bin]]`-Namen der `Cargo.toml` gefunden (`eh3d-camdebug`, `eh3d-pnp` ...); ein Programm, das der Bediener absichtlich beendet hat (Signal) oder das seine Argumente abgelehnt hat (Exit-Code 1 oder 2), wird nicht neu gestartet: nur ein Absturz.
 * **Das Fenster** (`src/window.rs`, `src/gui.rs`; `--features gui`, Programm `eh3d-launcher-gui`): die letzten Projekte, Projekt öffnen oder anlegen, seine Dateien mit denselben Prüfungen wie `add-layer` hinzufügen und entfernen, und die Programme der Suite mit einer Schaltfläche, die jedes mit dem Projekt startet. Zustand, Aktionen, Einstellungen und Wörter sind einfacher Code mit Tests; das Zeichnen ist dünn. Geschrieben, noch nicht auf einem Bildschirm gesehen.
+* **Installierte Versionen und Aktualisierungen:** `retire` (oder die Schaltfläche im Fenster, nach einer Rückfrage) verschiebt eine installierte Version in den Ordner `.trash` der installierten Programme und löscht nichts; `installs` zeigt, was installiert und ausgemustert wurde; mit `updater = VOLLSTÄNDIGER_PFAD` in `launcher.cfg` startet `update` (oder die Schaltfläche neben einem Programm, nach einer Rückfrage) EH3D-UPDATER für dieses Projekt und zeigt, was er gemeldet hat. Nicht mit dem echten Updater erprobt.
 
 ## 🧩 Rolle in EH3D
 
@@ -124,6 +125,9 @@ eh3d-launcher history [PROJECT]                  what was done with the projects
 eh3d-launcher updates                            the published versions of the programs (needs check_updates = on)
 eh3d-launcher installed                          the programs installed from the releases
 eh3d-launcher install NAME [--yes]               install the latest release, checked against its signed record
+eh3d-launcher retire NAME VERSION [--yes]        eine installierte Version in den Papierkorbordner verschieben (nie gelöscht)
+eh3d-launcher installs                           was installiert und ausgemustert wurde
+eh3d-launcher update NAME [--yes]                ein Programm mit EH3D-UPDATER aktualisieren (braucht updater = VOLLSTÄNDIGER_PFAD)
 eh3d-launcher fabrication list FILE.eh3d         the branches of manufacture of a project
 eh3d-launcher fabrication profiles               the profiles of a package for manufacture
 eh3d-launcher fabrication export FILE OUT --profile NAME [--key KEYFILE] [--yes]   a signed package for a factory
@@ -135,7 +139,7 @@ eh3d-launcher-gui [--shot FILE.png ...]          the window (a build with --feat
 
 ## ⚙️ Konfiguration
 
-Die Konfigurationsdatei ist `launcher.cfg` im Ordner des Launchers, von `launch` und vom Fenster gelesen: Ihre Zeile `workspace = VOLLSTÄNDIGER_PFAD` ist der Ordner, aus dem Programme gestartet werden (nur bekannte Programme der Suite), und die optionalen Zeilen `language`, `max_restarts`, `backoff_ms`, `window_width` und `window_height` legen die Sprache des Fensters fest, wie oft ein abgestürztes Programm neu gestartet wird, die Wartezeit und die Größe des Fensters. `launcher.cfg.example` listet jeden Schlüssel mit Standardwert und Grenzen auf. Davon abgesehen: Was die Person wählt, wird als Argument der Kommandozeile angegeben (siehe Schnittstellen), und jeder Standardwert steht in der Hilfe des Befehls (`eh3d-launcher help`). Die Grenzen eines Werts sind benannte Konstanten im Code und durch Tests abgedeckt. Die Zeilen `check_updates = on` (standardmäßig aus) und `install_dir = VOLLSTÄNDIGER_PFAD` (Standard: der Ordner `apps` des Launchers) regeln die veröffentlichten Versionen.
+Die Konfigurationsdatei ist `launcher.cfg` im Ordner des Launchers, von `launch` und vom Fenster gelesen: Ihre Zeile `workspace = VOLLSTÄNDIGER_PFAD` ist der Ordner, aus dem Programme gestartet werden (nur bekannte Programme der Suite), und die optionalen Zeilen `language`, `max_restarts`, `backoff_ms`, `window_width` und `window_height` legen die Sprache des Fensters fest, wie oft ein abgestürztes Programm neu gestartet wird, die Wartezeit und die Größe des Fensters. `launcher.cfg.example` listet jeden Schlüssel mit Standardwert und Grenzen auf. Davon abgesehen: Was die Person wählt, wird als Argument der Kommandozeile angegeben (siehe Schnittstellen), und jeder Standardwert steht in der Hilfe des Befehls (`eh3d-launcher help`). Die Grenzen eines Werts sind benannte Konstanten im Code und durch Tests abgedeckt. Die Zeilen `check_updates = on` (standardmäßig aus) und `install_dir = VOLLSTÄNDIGER_PFAD` (Standard: der Ordner `apps` des Launchers) regeln die veröffentlichten Versionen. Die Zeile `updater = VOLLSTÄNDIGER_PFAD` (standardmäßig keine) nennt das Programm von EH3D-UPDATER, das `update` starten darf.
 
 ## 🚀 Schnellstart
 
@@ -156,7 +160,7 @@ Um ein Bild des Fensters aufzunehmen, ohne es von Hand zu öffnen, starten Sie e
 
 ## 🧪 Tests
 
-Die Suite hat 290 Tests (`cargo test`, in der CI unter Windows und Linux). Sie prüfen Normalfälle, Grenzfälle und beschädigte Eingaben: leere Dateien, Datenmüll und abgeschnittene Dateien lösen nie eine Panik aus. Die CI führt außerdem `cargo fmt --check`, `cargo clippy` (auch mit `--features gui`) mit Warnungen als Fehlern und `python -I tools/ci_validate.py` aus.
+Die Suite hat 298 Tests (`cargo test`, in der CI unter Windows und Linux). Sie prüfen Normalfälle, Grenzfälle und beschädigte Eingaben: leere Dateien, Datenmüll und abgeschnittene Dateien lösen nie eine Panik aus. Die CI führt außerdem `cargo fmt --check`, `cargo clippy` (auch mit `--features gui`) mit Warnungen als Fehlern und `python -I tools/ci_validate.py` aus.
 
 ## 🏗️ Build und Veröffentlichung
 
@@ -202,6 +206,7 @@ EH3D-SUITE-LAUNCHER/
 │   ├── shot.rs                                  der Bildmodus des Fensters (--shot): seine Argumente, ohne Bildschirm gelesen und geprüft
 │   ├── sshsig.rs                                die Prüfung der OpenSSH-Signatur des Veröffentlichungsschlüssels
 │   ├── store.rs                                 der Teil des Fensters zu veröffentlichten Versionen und installierten Programmen
+│   ├── updater.rs                               die Aufrufe von EH3D-UPDATER (nur mit updater = VOLLSTÄNDIGER_PFAD)
 │   └── window.rs                                der Zustand des Fensters ohne Bildschirm: Programme, Projekte, Dateien und Start
 ├── tests/
 │   ├── fabrication.rs                           Tests der lokalen Fertigung, gegen eh3d-project falls angegeben

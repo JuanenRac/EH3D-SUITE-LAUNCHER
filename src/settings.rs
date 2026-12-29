@@ -38,6 +38,8 @@ pub struct Settings {
     pub check_updates: bool,
     /// Where the programs of the releases are installed (`install_dir = FULL_PATH`); `None` is the folder `apps` of the launcher.
     pub install_dir: Option<PathBuf>,
+    /// The program of EH3D-UPDATER the launcher may call (`updater = FULL_PATH`); `None`, the default, offers no update.
+    pub updater: Option<PathBuf>,
 }
 
 impl Default for Settings {
@@ -51,6 +53,7 @@ impl Default for Settings {
             max_file_mib: DEFAULT_MAX_FILE_MIB,
             check_updates: false,
             install_dir: None,
+            updater: None,
         }
     }
 }
@@ -143,6 +146,15 @@ impl Settings {
                         ));
                     }
                     s.install_dir = Some(path);
+                }
+                "updater" => {
+                    let path = PathBuf::from(value);
+                    if !path.is_absolute() {
+                        return Err(format!(
+                            "{CONFIG_FILE} line {line}: updater is '{value}', a full path is needed"
+                        ));
+                    }
+                    s.updater = Some(path);
                 }
                 _ => {}
             }

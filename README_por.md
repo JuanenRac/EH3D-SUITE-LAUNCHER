@@ -24,7 +24,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**Verificação de honestidade - o que funciona hoje:** uma biblioteca Rust e um programa de linha de comandos (`eh3d-launcher`) com 290 testes que correm num computador: encontra os programas da suíte pelos seus manifestos, arranca-os e volta a arrancá-los se falharem, guarda os projetos recentes e escreve e verifica o ficheiro de projeto com o SHA-256 de cada ficheiro. Uma janela (`eh3d-launcher-gui`, compilada com a funcionalidade `gui`) está escrita e a sua lógica está testada, mas não foi vista num ecrã; nada foi experimentado numa máquina e nada foi verificado com uma coleção de ficheiros reais.
+**Verificação de honestidade - o que funciona hoje:** uma biblioteca Rust e um programa de linha de comandos (`eh3d-launcher`) com 298 testes que correm num computador: encontra os programas da suíte pelos seus manifestos, arranca-os e volta a arrancá-los se falharem, guarda os projetos recentes e escreve e verifica o ficheiro de projeto com o SHA-256 de cada ficheiro. Uma janela (`eh3d-launcher-gui`, compilada com a funcionalidade `gui`) está escrita e a sua lógica está testada, mas não foi vista num ecrã; nada foi experimentado numa máquina e nada foi verificado com uma coleção de ficheiros reais.
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Versão | `0.1.7` |
 | Maturidade | Funcional |
-| Testes | 290 |
+| Testes | 298 |
 | Tecnologias | Rust |
 | Em hardware real | Não experimentado: nada disto correu numa máquina |
 
@@ -53,7 +53,7 @@ Cada linha é uma parte deste repositório e a luz diz até onde chega hoje. É 
 |---|---|---|
 | Núcleo | 🟡 | encontra os programas da suíte pelos seus manifestos, arranca-os e volta a arrancá-los se falharem, guarda os projetos recentes e escreve e verifica o ficheiro de projeto com o SHA-256 de cada ficheiro; testado num computador com entradas normais e danificadas, não com uma coleção de ficheiros reais. |
 | Linha de comandos | 🟡 | `eh3d-launcher` executa as mesmas funções da biblioteca e imprime o resultado; cada erro volta como mensagem e código de saída diferente de zero. |
-| Testes | 🟡 | 290 testes passam (`cargo test`), com casos normais, casos-limite e entradas danificadas, e um programa simulado que falha, é iniciado de novo, espera mais de cada vez e acaba abandonado. |
+| Testes | 🟡 | 298 testes passam (`cargo test`), com casos normais, casos-limite e entradas danificadas, e um programa simulado que falha, é iniciado de novo, espera mais de cada vez e acaba abandonado. |
 | Segurança | 🟡 | Rust seguro e simples (`forbid(unsafe_code)`): nada entra em pânico com os ficheiros recebidos e um valor mau é um erro com o seu motivo; sem revisão independente. |
 | Janela | 🟠 | Escrita (egui, `--features gui`, programa `eh3d-launcher-gui`): os projetos recentes, abrir ou criar um projeto, adicionar e remover os seus ficheiros com as verificações da linha de comandos e os programas da suíte com um botão para iniciar cada um; a sua lógica está testada, mas ainda não foi vista num ecrã. Também guarda um projeto em arquivo, mostra o seu histórico e retira entradas da lista de recentes. |
 | Hardware real | 🔴 | Não experimentado: nada disto foi executado numa máquina. |
@@ -69,6 +69,7 @@ Cada linha é uma parte deste repositório e a luz diz até onde chega hoje. É 
 * **Fabrico local, sem servidor** (`src/fabrication.rs`): para um projeto `.eh3d`, os seus ramos de fabrico, um pacote novo e assinado para a fábrica conforme o perfil, a assinatura do projeto e a importação dos resultados devolvidos, com `eh3d-launcher fabrication ...` ou a secção da janela. Os passos são os do `eh3d-project` do EH3D-COMMON e dão os mesmos bytes. Nada é escrito sem ter sido mostrado antes; experimentado apenas com projetos inventados, não com uma fábrica.
 * **Procura e reinício:** o binário de um programa encontra-se pelo nome `[[bin]]` do seu `Cargo.toml` (`eh3d-camdebug`, `eh3d-pnp`...), e um programa que o operador terminou de propósito (um sinal) ou que recusou os seus argumentos (código de saída 1 ou 2) não é reiniciado: só uma falha grave é.
 * **A janela** (`src/window.rs`, `src/gui.rs`; `--features gui`, programa `eh3d-launcher-gui`): os projetos recentes, abrir ou criar um projeto, adicionar e remover os seus ficheiros com as mesmas verificações de `add-layer` e os programas da suíte com um botão que inicia cada um com o projeto. O estado, as ações, as definições e as palavras são código simples com testes; o desenho é fino. Escrita, ainda não vista num ecrã.
+* **Versões instaladas e atualizações:** `retire` (ou o botão da janela, depois de uma pergunta) move uma versão instalada para a pasta `.trash` dos programas instalados e não apaga nada; `installs` mostra o que foi instalado e retirado; com `updater = CAMINHO_COMPLETO` em `launcher.cfg`, `update` (ou o botão junto a um programa, depois de uma pergunta) executa o EH3D-UPDATER para esse projeto e mostra o que ele disse. Não experimentado com o atualizador real.
 
 ## 🧩 Papel no EH3D
 
@@ -124,6 +125,9 @@ eh3d-launcher history [PROJECT]                  what was done with the projects
 eh3d-launcher updates                            the published versions of the programs (needs check_updates = on)
 eh3d-launcher installed                          the programs installed from the releases
 eh3d-launcher install NAME [--yes]               install the latest release, checked against its signed record
+eh3d-launcher retire NAME VERSION [--yes]        mover uma versão instalada para a reciclagem (nunca é apagada)
+eh3d-launcher installs                           o que foi instalado e retirado
+eh3d-launcher update NAME [--yes]                atualizar um programa com o EH3D-UPDATER (precisa de updater = CAMINHO_COMPLETO)
 eh3d-launcher fabrication list FILE.eh3d         the branches of manufacture of a project
 eh3d-launcher fabrication profiles               the profiles of a package for manufacture
 eh3d-launcher fabrication export FILE OUT --profile NAME [--key KEYFILE] [--yes]   a signed package for a factory
@@ -135,7 +139,7 @@ eh3d-launcher-gui [--shot FILE.png ...]          the window (a build with --feat
 
 ## ⚙️ Configuração
 
-O ficheiro de configuração é `launcher.cfg`, na pasta do lançador, lido por `launch` e pela janela: a sua linha `workspace = CAMINHO_COMPLETO` é a pasta de onde se iniciam os programas (só os programas conhecidos da suíte), e as linhas opcionais `language`, `max_restarts`, `backoff_ms`, `window_width` e `window_height` fixam o idioma da janela, quantas vezes se volta a iniciar um programa que falhou, o tempo de espera e o tamanho da janela. `launcher.cfg.example` lista cada chave com o valor por omissão e os limites. Para além disso, o que a pessoa escolhe é dado como argumentos da linha de comandos (ver Interfaces) e cada valor por omissão está escrito na ajuda do comando (`eh3d-launcher help`). Os limites de um valor são constantes com nome no código, cobertas por testes. As linhas `check_updates = on` (desligada de origem) e `install_dir = CAMINHO_COMPLETO` (por omissão: a pasta `apps` do lançador) governam as versões publicadas.
+O ficheiro de configuração é `launcher.cfg`, na pasta do lançador, lido por `launch` e pela janela: a sua linha `workspace = CAMINHO_COMPLETO` é a pasta de onde se iniciam os programas (só os programas conhecidos da suíte), e as linhas opcionais `language`, `max_restarts`, `backoff_ms`, `window_width` e `window_height` fixam o idioma da janela, quantas vezes se volta a iniciar um programa que falhou, o tempo de espera e o tamanho da janela. `launcher.cfg.example` lista cada chave com o valor por omissão e os limites. Para além disso, o que a pessoa escolhe é dado como argumentos da linha de comandos (ver Interfaces) e cada valor por omissão está escrito na ajuda do comando (`eh3d-launcher help`). Os limites de um valor são constantes com nome no código, cobertas por testes. As linhas `check_updates = on` (desligada de origem) e `install_dir = CAMINHO_COMPLETO` (por omissão: a pasta `apps` do lançador) governam as versões publicadas. A linha `updater = CAMINHO_COMPLETO` (nenhuma por omissão) indica o programa do EH3D-UPDATER que `update` pode executar.
 
 ## 🚀 Início rápido
 
@@ -156,7 +160,7 @@ Para tirar uma captura da janela sem a abrir à mão, execute-o com `--shot FICH
 
 ## 🧪 Testes
 
-O conjunto tem 290 testes (`cargo test`, executados em Windows e Linux no CI). Verificam os casos normais, os casos-limite e as entradas danificadas: ficheiros vazios, lixo e ficheiros cortados nunca provocam pânico. O CI executa ainda `cargo fmt --check`, `cargo clippy` (também com `--features gui`) com avisos como erros e `python -I tools/ci_validate.py`.
+O conjunto tem 298 testes (`cargo test`, executados em Windows e Linux no CI). Verificam os casos normais, os casos-limite e as entradas danificadas: ficheiros vazios, lixo e ficheiros cortados nunca provocam pânico. O CI executa ainda `cargo fmt --check`, `cargo clippy` (também com `--features gui`) com avisos como erros e `python -I tools/ci_validate.py`.
 
 ## 🏗️ Compilação e publicação
 
@@ -202,6 +206,7 @@ EH3D-SUITE-LAUNCHER/
 │   ├── shot.rs                                  o modo de captura da janela (--shot): os seus argumentos, lidos e verificados sem ecrã
 │   ├── sshsig.rs                                a verificação da assinatura OpenSSH da chave das versões
 │   ├── store.rs                                 a parte da janela sobre versões publicadas e programas instalados
+│   ├── updater.rs                               as chamadas ao EH3D-UPDATER (só com updater = CAMINHO_COMPLETO)
 │   └── window.rs                                o estado da janela sem ecrã: programas, projetos, ficheiros e arranque
 ├── tests/
 │   ├── fabrication.rs                           testes do fabrico local, contra o eh3d-project quando indicado

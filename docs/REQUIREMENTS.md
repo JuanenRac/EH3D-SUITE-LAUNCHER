@@ -2,7 +2,7 @@
 
 This register is the single source of the state of each capability: `STATUS.md` and the README files cite it and never state a state that it does not. A state is one of `planned`, `prototype`, `implemented` and `validated`. `validated` means that a person has run the capability on a real machine and the evidence of the manifest says `bench` or `field`; nothing here is validated, because nothing of this program has been run with the real programs of the suite on a workshop machine.
 
-The register has 39 requirements: 32 implemented, 3 prototype, 4 planned and 0 validated. By progress: 32 done, 3 partial, 0 pending and 4 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
+The register has 42 requirements: 35 implemented, 3 prototype, 4 planned and 0 validated. By progress: 35 done, 3 partial, 0 pending and 4 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
 
 ## How to read the register
 
@@ -93,3 +93,6 @@ The check is `tests/reqs.rs`: it reads this table, finds each test and fails whe
 | SLCH-037 | The installed programs are listed and started. | implemented | done | host-test | `releases::a_program_installed_from_the_releases_is_started_by_launch` | Tried with a stand-in program, not with the programs of the suite. |
 | SLCH-038 | A project is listed, exported by profile, signed and given the results of a factory with no server, as eh3d-project of EH3D-COMMON does it. | implemented | done | host-test | `fabrication::the_command_line_lists_exports_signs_and_imports` | Tried with made-up projects; no factory has received a package. |
 | SLCH-039 | The window shows what would be written before it writes it. | implemented | done | host-test | `fabrication::the_window_shows_before_it_writes` | The section has not been looked at on a screen. |
+| SLCH-040 | An installed version is retired only with the yes of the person, to a trash folder, and nothing is deleted. | implemented | done | host-test | `releases::a_version_is_retired_to_the_trash_folder_only_with_yes_and_is_never_deleted` | The window has not been looked at on a screen. |
+| SLCH-041 | What is installed and retired is written down with the version and the folder. | implemented | done | host-test | `releases::the_window_retires_only_after_the_person_says_yes` | - |
+| SLCH-042 | EH3D-UPDATER is called for a project only when its path is configured and the person says yes, and what it told is shown. | implemented | done | host-test | `releases::the_command_line_updates_only_with_an_updater_and_yes` | Tried with stand-in programs, not with the real updater. |

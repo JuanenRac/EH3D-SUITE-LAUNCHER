@@ -650,3 +650,113 @@ fn the_window_installs_only_after_the_person_says_yes() {
     assert!(launch.bin.ends_with(program()));
     assert!(w.begin_launch_installed(0).is_none(), "it is running");
 }
+
+/// A version of DrillPro in the install folder of the launcher, without a release behind it.
+fn put_installed(data: &Path, version: &str) -> PathBuf {
+    let dir = data.join("apps").join(REPO).join(version);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join(program()), version).unwrap();
+    dir
+}
+
+fn command(data: &Path, args: &[&str]) -> std::process::Output {
+    Command::new(BIN)
+        .args(args)
+        .env("EH3D_LAUNCHER_DIR", data)
+        .env("LANG", "en")
+        .env_remove("LC_ALL")
+        .env_remove("LC_MESSAGES")
+        .output()
+        .unwrap()
+}
+
+#[test]
+fn a_version_is_retired_to_the_trash_folder_only_with_yes_and_is_never_deleted() {
+    let data = scratch("retire");
+    let dir = put_installed(&data, "1.0.0");
+    let trash = data.join("apps").join(install::TRASH_FOLDER).join(REPO);
+    let asked = command(&data, &["retire", "drillpro", "1.0.0"]);
+    assert_eq!(asked.status.code(), Some(1));
+    assert!(
+        dir.is_dir() && !trash.exists(),
+        "nothing moves without --yes"
+    );
+    let done = command(&data, &["retire", "drillpro", "1.0.0", "--yes"]);
+    assert!(
+        done.status.success(),
+        "{}",
+        String::from_utf8_lossy(&done.stderr)
+    );
+    assert!(!dir.exists());
+    assert_eq!(
+        std::fs::read_to_string(trash.join("1.0.0").join(program())).unwrap(),
+        "1.0.0"
+    );
+    assert!(install::installed(&data.join("apps")).is_empty());
+    // it is no longer installed, and a second one of the same version does not take the place of the first
+    let again = command(&data, &["retire", "drillpro", "1.0.0", "--yes"]);
+    assert_eq!(again.status.code(), Some(1));
+    put_installed(&data, "1.0.0");
+    assert!(command(&data, &["retire", "drillpro", "1.0.0", "--yes"])
+        .status
+        .success());
+    assert!(trash.join("1.0.0").is_dir() && trash.join("1.0.0-2").is_dir());
+    let log = command(&data, &["installs"]);
+    let text = String::from_utf8_lossy(&log.stdout);
+    assert_eq!(text.lines().count(), 2, "{text}");
+    assert!(text.contains("retired") && text.contains(REPO), "{text}");
+}
+
+#[test]
+fn only_a_version_inside_the_install_folder_is_retired() {
+    let data = scratch("retire-outside");
+    let dir = put_installed(&data, "1.0.0");
+    let root = data.join("apps");
+    let good = install::installed(&root).remove(0);
+    for (repo, version) in [
+        (REPO, ".."),
+        ("..", "1.0.0"),
+        (REPO, "2.0.0"),
+        ("OTHER", "1.0.0"),
+    ] {
+        let mut bad = good.clone();
+        bad.repo = repo.to_string();
+        bad.version = version.to_string();
+        assert!(install::retire(&root, &bad).is_err(), "{repo} {version}");
+    }
+    assert!(install::retire(Path::new("apps"), &good).is_err());
+    assert!(dir.is_dir());
+}
+
+#[test]
+fn the_window_retires_only_after_the_person_says_yes() {
+    let data = scratch("retire-window");
+    let dir = put_installed(&data, "1.0.0");
+    let mut w = Window::new(data.clone());
+    assert!(w.ask_retire(0));
+    w.cancel_retire();
+    assert!(!w.confirm_retire(), "no question is pending");
+    assert!(dir.is_dir());
+    assert!(w.ask_retire(0));
+    assert!(w.confirm_retire(), "{:?}", w.status);
+    assert!(matches!(w.status, Status::Retired { .. }), "{:?}", w.status);
+    assert!(!dir.exists() && w.store.installed.is_empty());
+    let log = std::fs::read_to_string(data.join("installs.txt")).unwrap();
+    assert!(log.contains("\tretired\t"), "{log}");
+}
+
+#[test]
+fn the_command_line_updates_only_with_an_updater_and_yes() {
+    let data = scratch("update-cli");
+    let none = command(&data, &["update", "drillpro", "--yes"]);
+    assert_eq!(none.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&none.stderr).contains("updater = "));
+    // the launcher stands for the updater: it does not know `--cli`, so it answers with its error and a code that is not 0
+    std::fs::write(data.join("launcher.cfg"), format!("updater = {BIN}\n")).unwrap();
+    let asked = command(&data, &["update", "drillpro"]);
+    assert_eq!(asked.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&asked.stdout).contains("--cli update EH3D-DRILLPRO"));
+    let ran = command(&data, &["update", "drillpro", "--yes"]);
+    assert_eq!(ran.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&ran.stdout).contains("--cli"));
+}

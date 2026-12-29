@@ -149,6 +149,21 @@ pub enum Status {
         version: String,
         dir: String,
     },
+    /// A version was moved to the trash folder (`dir`).
+    Retired {
+        name: String,
+        version: String,
+        dir: String,
+    },
+    Updating {
+        name: String,
+    },
+    Updated {
+        name: String,
+    },
+    UpdateFailed {
+        name: String,
+    },
 }
 
 impl Status {
@@ -219,6 +234,13 @@ impl Status {
                 Msg::InstallDone.tr(lang),
                 &[name.as_str(), version.as_str(), dir.as_str()],
             ),
+            Status::Retired { name, version, dir } => fill(
+                Msg::Retired.tr(lang),
+                &[name.as_str(), version.as_str(), dir.as_str()],
+            ),
+            Status::Updating { name } => fill(Msg::Updating.tr(lang), &[name.as_str()]),
+            Status::Updated { name } => fill(Msg::Updated.tr(lang), &[name.as_str()]),
+            Status::UpdateFailed { name } => fill(Msg::UpdateFailed.tr(lang), &[name.as_str()]),
         }
     }
 
@@ -235,6 +257,7 @@ impl Status {
                 | Status::BadSettings(_)
                 | Status::NeedFileName
                 | Status::UpdatesOff(_)
+                | Status::UpdateFailed { .. }
         )
     }
 }
@@ -299,7 +322,7 @@ pub struct Window {
     /// The section of local manufacture.
     pub fab: FabPanel,
     /// True in the window of a picture: nothing is read from or written to the files of the person (no `launcher.cfg`, no recent projects).
-    ephemeral: bool,
+    pub(crate) ephemeral: bool,
     /// The folder of the programs of the window of a picture, taken from its arguments and not from `launcher.cfg`.
     fixed_workspace: Option<PathBuf>,
 }
@@ -836,7 +859,9 @@ impl Window {
     /// a thread and reports the end with `finish_launch`. With the box "with the project" on and a project open, the file of the project is the argument of the program.
     pub fn begin_launch(&mut self, index: usize) -> Option<LaunchJob> {
         let module = self.programs.get(index)?.module.clone();
-        if self.running.contains(&module.name) {
+        if self.running.contains(&module.name)
+            || self.store.updating.as_deref() == Some(module.name.as_str())
+        {
             self.details.clear();
             self.status = Status::Busy { name: module.name };
             return None;
@@ -975,6 +1000,62 @@ mod tests {
         let mut w = Window::new(data.to_path_buf());
         w.lang = Lang::En;
         w
+    }
+
+    /// A program that stands for the updater and says what it was asked. It is written by a child process, so that no thread of the tests holds it open for writing.
+    fn fake_updater(folder: &Path) -> PathBuf {
+        if cfg!(windows) {
+            let file = folder.join("updater.cmd");
+            fs::write(&file, "@echo OK %1 %2 %3\r\n").unwrap();
+            file
+        } else {
+            let file = folder.join("updater.sh");
+            let made = std::process::Command::new("sh")
+                .args([
+                    "-c",
+                    "printf '#!/bin/sh\\necho OK \"$@\"\\n' > \"$0\" && chmod +x \"$0\"",
+                ])
+                .arg(&file)
+                .status()
+                .unwrap();
+            assert!(made.success());
+            file
+        }
+    }
+
+    #[test]
+    fn the_window_calls_the_updater_only_when_one_is_set_and_after_the_yes() {
+        let (ws, data, _jobs) = setup("updater");
+        let mut w = english(&data);
+        assert!(!w.ask_update(index_of(&w, "EH3D-DRILLPRO")), "none is set");
+        let updater = fake_updater(&data);
+        fs::write(
+            data.join("launcher.cfg"),
+            format!(
+                "workspace = {}\nupdater = {}\n",
+                ws.display(),
+                updater.display()
+            ),
+        )
+        .unwrap();
+        let mut w = english(&data);
+        let i = index_of(&w, "EH3D-DRILLPRO");
+        assert!(w.ask_update(i));
+        w.cancel_update();
+        assert!(w.confirm_update().is_none(), "no question is pending");
+        assert!(w.ask_update(i));
+        let job = w.confirm_update().unwrap();
+        assert!(!w.ask_update(i), "one at a time");
+        w.finish_update(crate::store::run_update(&job));
+        assert!(matches!(w.status, Status::Updated { .. }), "{:?}", w.status);
+        assert!(
+            w.store
+                .report
+                .iter()
+                .any(|l| l.contains("--cli update EH3D-DRILLPRO")),
+            "{:?}",
+            w.store.report
+        );
     }
 
     fn failure(w: &Window) -> String {
@@ -1408,6 +1489,14 @@ mod tests {
             Status::Refreshed { programs: 4 },
             Status::BadSettings("why".into()),
             Status::NeedFileName,
+            Status::Retired {
+                name: "p".into(),
+                version: "1.0.0".into(),
+                dir: "d".into(),
+            },
+            Status::Updating { name: "p".into() },
+            Status::Updated { name: "p".into() },
+            Status::UpdateFailed { name: "p".into() },
         ];
         for s in &statuses {
             for l in Lang::ALL {
