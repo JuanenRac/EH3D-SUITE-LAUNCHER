@@ -37,10 +37,16 @@ pub enum Say {
     Forgotten,
     Plan,
     NeedYes,
+    NotInstalled,
+    RetirePlan,
+    NeedYesRetire,
+    UpdatePlan,
+    NeedYesUpdate,
+    NoUpdater,
 }
 
 impl Say {
-    pub const ALL: [Say; 21] = [
+    pub const ALL: [Say; 27] = [
         Say::Error,
         Say::Note,
         Say::Written,
@@ -62,6 +68,12 @@ impl Say {
         Say::Forgotten,
         Say::Plan,
         Say::NeedYes,
+        Say::NotInstalled,
+        Say::RetirePlan,
+        Say::NeedYesRetire,
+        Say::UpdatePlan,
+        Say::NeedYesUpdate,
+        Say::NoUpdater,
     ];
 
     /// The words in the order of `Lang::ALL`.
@@ -277,6 +289,66 @@ impl Say {
                 "未做任何更改；要安装，请加上 --yes 重新运行",
                 "nada foi alterado; para instalar, repita com --yes",
             ],
+            Say::NotInstalled => [
+                "{0} {1} is not installed",
+                "{0} {1} no está instalado",
+                "{0} {1} ist nicht installiert",
+                "{0} {1} n'est pas installé",
+                "{0} {1} non è installato",
+                "{0} {1} はインストールされていません",
+                "{0} {1} 未安装",
+                "{0} {1} não está instalado",
+            ],
+            Say::RetirePlan => [
+                "{0} {1} would be moved from {2} to the trash folder; nothing is deleted",
+                "{0} {1} se movería de {2} a la papelera; no se borra nada",
+                "{0} {1} würde von {2} in den Papierkorbordner verschoben; nichts wird gelöscht",
+                "{0} {1} serait déplacé de {2} vers la corbeille ; rien n'est supprimé",
+                "{0} {1} verrebbe spostato da {2} nel cestino; nulla viene eliminato",
+                "{0} {1} は {2} からごみ箱フォルダに移動します。何も削除されません",
+                "{0} {1} 将从 {2} 移到回收文件夹；不会删除任何内容",
+                "{0} {1} seria movido de {2} para a reciclagem; nada é apagado",
+            ],
+            Say::NeedYesRetire => [
+                "nothing was changed; to retire it, repeat with --yes",
+                "no se ha cambiado nada; para retirarlo, repita con --yes",
+                "nichts wurde geändert; zum Ausmustern mit --yes wiederholen",
+                "rien n'a été modifié ; pour le retirer, répétez avec --yes",
+                "nulla è stato modificato; per ritirarlo, ripetere con --yes",
+                "何も変更していません。撤去するには --yes を付けて再実行してください",
+                "未做任何更改；要停用，请加上 --yes 重新运行",
+                "nada foi alterado; para o retirar, repita com --yes",
+            ],
+            Say::UpdatePlan => [
+                "it would run: {0} --cli update {1}",
+                "se ejecutaría: {0} --cli update {1}",
+                "es würde ausgeführt: {0} --cli update {1}",
+                "commande qui serait lancée : {0} --cli update {1}",
+                "verrebbe eseguito: {0} --cli update {1}",
+                "実行されるコマンド：{0} --cli update {1}",
+                "将运行：{0} --cli update {1}",
+                "seria executado: {0} --cli update {1}",
+            ],
+            Say::NeedYesUpdate => [
+                "nothing was changed; to update, repeat with --yes",
+                "no se ha cambiado nada; para actualizar, repita con --yes",
+                "nichts wurde geändert; zum Aktualisieren mit --yes wiederholen",
+                "rien n'a été modifié ; pour mettre à jour, répétez avec --yes",
+                "nulla è stato modificato; per aggiornare, ripetere con --yes",
+                "何も変更していません。更新するには --yes を付けて再実行してください",
+                "未做任何更改；要更新，请加上 --yes 重新运行",
+                "nada foi alterado; para atualizar, repita com --yes",
+            ],
+            Say::NoUpdater => [
+                "no updater is set: write updater = FULL_PATH in {0}",
+                "no hay actualizador: escriba updater = RUTA_COMPLETA en {0}",
+                "kein Updater eingestellt: updater = VOLLSTÄNDIGER_PFAD in {0} eintragen",
+                "aucun programme de mise à jour : écrire updater = CHEMIN_COMPLET dans {0}",
+                "nessun aggiornatore impostato: scrivere updater = PERCORSO_COMPLETO in {0}",
+                "アップデーターが設定されていません：{0} に updater = フルパス と書いてください",
+                "未设置更新程序：请在 {0} 中写入 updater = 完整路径",
+                "não há atualizador definido: escreva updater = CAMINHO_COMPLETO em {0}",
+            ],
         }
     }
 
@@ -287,7 +359,7 @@ impl Say {
 }
 
 /// The commands and what each does, in the order of `Lang::ALL`.
-const COMMANDS: [(&str, [&str; 8]); 22] = [
+const COMMANDS: [(&str, [&str; 8]); 25] = [
     (
         "list [--workspace DIR] [--all]",
         [
@@ -312,6 +384,45 @@ const COMMANDS: [(&str, [&str; 8]); 22] = [
             "スイートのプログラムを起動し、異常終了したら再起動する",
             "启动套件中的程序，崩溃后重新启动",
             "iniciar um programa da suite, de novo se falhar por erro",
+        ],
+    ),
+    (
+        "retire NAME VERSION [--yes]",
+        [
+            "move an installed version to the trash folder (never deleted)",
+            "mover una versión instalada a la papelera (nunca se borra)",
+            "eine installierte Version in den Papierkorbordner verschieben (nie gelöscht)",
+            "déplacer une version installée vers la corbeille (jamais supprimée)",
+            "spostare una versione installata nel cestino (mai eliminata)",
+            "インストール済みの版をごみ箱フォルダに移動する（削除はしない）",
+            "把已安装的版本移到回收文件夹（绝不删除）",
+            "mover uma versão instalada para a reciclagem (nunca é apagada)",
+        ],
+    ),
+    (
+        "installs",
+        [
+            "what was installed and retired",
+            "lo que se instaló y se retiró",
+            "was installiert und ausgemustert wurde",
+            "ce qui a été installé et retiré",
+            "cosa è stato installato e ritirato",
+            "インストールと撤去の記録",
+            "已安装和已停用的记录",
+            "o que foi instalado e retirado",
+        ],
+    ),
+    (
+        "update NAME [--yes]",
+        [
+            "update a program with EH3D-UPDATER (needs updater = FULL_PATH)",
+            "actualizar un programa con EH3D-UPDATER (necesita updater = RUTA_COMPLETA)",
+            "ein Programm mit EH3D-UPDATER aktualisieren (braucht updater = VOLLSTÄNDIGER_PFAD)",
+            "mettre à jour un programme avec EH3D-UPDATER (nécessite updater = CHEMIN_COMPLET)",
+            "aggiornare un programma con EH3D-UPDATER (serve updater = PERCORSO_COMPLETO)",
+            "EH3D-UPDATER でプログラムを更新する（updater = フルパス が必要）",
+            "用 EH3D-UPDATER 更新程序（需要 updater = 完整路径）",
+            "atualizar um programa com o EH3D-UPDATER (precisa de updater = CAMINHO_COMPLETO)",
         ],
     ),
     (

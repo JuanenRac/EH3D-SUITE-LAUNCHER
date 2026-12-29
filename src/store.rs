@@ -9,9 +9,11 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::history::{self, Action};
 use crate::install::{self, Installed};
 use crate::registry::{is_newer, KNOWN_PROGRAMS};
 use crate::releases::{self, App, Channel, Published, Row, State};
+use crate::updater::{self, Report};
 use crate::window::{LaunchJob, Status, Window, OWN_NAME};
 
 /// An installation that waits for the person to confirm it.
@@ -37,6 +39,14 @@ pub struct Store {
     pub checking: bool,
     pub confirm: Option<Plan>,
     pub installing: Option<String>,
+    /// A version that waits for the person to confirm that it is retired.
+    pub retiring: Option<Installed>,
+    /// A program (repository) that waits for the person to confirm its update.
+    pub update_confirm: Option<&'static str>,
+    /// The program EH3D-UPDATER is working on.
+    pub updating: Option<String>,
+    /// What the updater said the last time.
+    pub report: Vec<String>,
 }
 
 impl Store {
@@ -50,12 +60,16 @@ impl Store {
             checking: false,
             confirm: None,
             installing: None,
+            retiring: None,
+            update_confirm: None,
+            updating: None,
+            report: Vec::new(),
         }
     }
 
-    /// Whether a check or an installation is under way.
+    /// Whether a check, an installation or an update is under way.
     pub fn busy(&self) -> bool {
-        self.checking || self.installing.is_some()
+        self.checking || self.installing.is_some() || self.updating.is_some()
     }
 }
 
@@ -94,6 +108,18 @@ pub fn run_install(job: &InstallJob) -> Result<Installed, String> {
         &job.root,
     )
     .map_err(|e| e.to_string())
+}
+
+/// The work of an update that was confirmed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UpdateJob {
+    /// The program of EH3D-UPDATER, from `launcher.cfg`.
+    pub program: PathBuf,
+    pub repo: &'static str,
+}
+
+pub fn run_update(job: &UpdateJob) -> Result<Report, String> {
+    updater::run(&job.program, job.repo)
 }
 
 impl Window {
@@ -221,6 +247,7 @@ impl Window {
         match result {
             Err(e) => self.status = Status::Failed(e),
             Ok(done) => {
+                self.note_install(Action::Installed, &done.repo, &done.version, &done.dir);
                 self.read_installed();
                 for row in &mut self.store.rows {
                     if row.repo == done.repo {
@@ -236,6 +263,139 @@ impl Window {
                 };
             }
         }
+    }
+
+    fn note_install(&self, action: Action, repo: &str, version: &str, dir: &Path) {
+        // a record that cannot be written does not undo what was done
+        if !self.ephemeral {
+            let _ = history::add_install(
+                &self.data_dir,
+                action,
+                repo,
+                version,
+                dir,
+                self.settings.max_file_bytes(),
+            );
+        }
+    }
+
+    /// The button Retire of an installed version: nothing is moved yet, the question is asked.
+    pub fn ask_retire(&mut self, index: usize) -> bool {
+        if self.store.busy() {
+            return false;
+        }
+        let Some(found) = self.store.installed.get(index).cloned() else {
+            return false;
+        };
+        if self.running.contains(&found.repo) {
+            self.details.clear();
+            self.status = Status::Busy { name: found.repo };
+            return false;
+        }
+        self.store.retiring = Some(found);
+        true
+    }
+
+    /// The answer No.
+    pub fn cancel_retire(&mut self) {
+        self.store.retiring = None;
+    }
+
+    /// The answer Yes: the only way a version is moved to the trash folder.
+    pub fn confirm_retire(&mut self) -> bool {
+        if self.store.busy() {
+            return false;
+        }
+        let Some(found) = self.store.retiring.take() else {
+            return false;
+        };
+        self.details.clear();
+        if self.running.contains(&found.repo) {
+            self.status = Status::Busy { name: found.repo };
+            return false;
+        }
+        match install::retire(&self.install_root(), &found) {
+            Err(e) => {
+                self.status = Status::Failed(e.to_string());
+                false
+            }
+            Ok(moved) => {
+                self.note_install(Action::Retired, &found.repo, &found.version, &moved);
+                self.read_installed();
+                // what the last check said about installed versions is no longer true
+                self.store.rows.clear();
+                self.status = Status::Retired {
+                    name: found.repo,
+                    version: found.version,
+                    dir: moved.display().to_string(),
+                };
+                true
+            }
+        }
+    }
+
+    /// The button Update of a program of the suite: offered only with `updater = FULL_PATH`; nothing is run yet, the question is asked.
+    pub fn ask_update(&mut self, index: usize) -> bool {
+        if self.store.busy() || self.settings.updater.is_none() {
+            return false;
+        }
+        let Some(name) = self.programs.get(index).map(|p| p.module.name.clone()) else {
+            return false;
+        };
+        let Some(repo) = updater::repository(&name) else {
+            return false;
+        };
+        if self.running.contains(&name) {
+            self.details.clear();
+            self.status = Status::Busy { name };
+            return false;
+        }
+        self.store.update_confirm = Some(repo);
+        true
+    }
+
+    /// The answer No.
+    pub fn cancel_update(&mut self) {
+        self.store.update_confirm = None;
+    }
+
+    /// The answer Yes: the only way the updater is started.
+    pub fn confirm_update(&mut self) -> Option<UpdateJob> {
+        if self.store.busy() {
+            return None;
+        }
+        let repo = self.store.update_confirm.take()?;
+        let program = self.settings.updater.clone()?;
+        self.details.clear();
+        if self.running.iter().any(|n| n == repo) {
+            self.status = Status::Busy {
+                name: repo.to_string(),
+            };
+            return None;
+        }
+        self.store.report.clear();
+        self.store.updating = Some(repo.to_string());
+        self.status = Status::Updating {
+            name: repo.to_string(),
+        };
+        Some(UpdateJob { program, repo })
+    }
+
+    /// What the updater told: its lines are kept to be shown, and the programs are read again.
+    pub fn finish_update(&mut self, result: Result<Report, String>) {
+        let name = self.store.updating.take().unwrap_or_default();
+        self.refresh();
+        self.status = match result {
+            Err(e) => Status::Failed(e),
+            Ok(report) => {
+                self.store.report = report.lines;
+                if report.ok {
+                    Status::Updated { name }
+                } else {
+                    Status::UpdateFailed { name }
+                }
+            }
+        };
     }
 
     /// Reads the install folder again.

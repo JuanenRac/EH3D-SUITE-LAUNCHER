@@ -6,17 +6,17 @@ EH3D-SUITE-LAUNCHER is a working program on a computer: a library (`eh3d_suite_l
 
 ## Capabilities
 
-The official state of each capability is in `REQUIREMENTS.md`. The register has 39 requirements: 32 implemented, 3 prototype, 4 planned and 0 validated. By progress: 32 done, 3 partial, 0 pending and 4 blocked. This page never states a state that `REQUIREMENTS.md` does not.
+The official state of each capability is in `REQUIREMENTS.md`. The register has 42 requirements: 35 implemented, 3 prototype, 4 planned and 0 validated. By progress: 35 done, 3 partial, 0 pending and 4 blocked. This page never states a state that `REQUIREMENTS.md` does not.
 
 ## Open questions
 
 * How the machines of the workshop should be discovered on the network and what the launcher shows about them.
-* Whether the launcher should call the updater from its window.
+* Whether the programs of the suite work with a project archive with no folder beside it.
 
 ## What it needs from other repositories
 
 * The `eh3d.project.json` manifest of every program of the suite, to know what exists.
-* The updater of the suite, for the call from the window.
+* The updater of the suite installed on the computer, for the call from the window to be tried for real.
 * A workshop with the programs built, for the only validation that counts.
 
 ## Known technical debt and omitted tests

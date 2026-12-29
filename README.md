@@ -69,6 +69,7 @@ Each line is one part of this repository and the light says how far it is today.
 * **Local manufacture, with no server** (`src/fabrication.rs`): for a `.eh3d` project, the branches of manufacture it holds, a new signed package for a factory by profile, the signature of the project and the import of the results that come back, with `eh3d-launcher fabrication ...` or the section of the window. The steps are those of `eh3d-project` of EH3D-COMMON and give the same bytes. Nothing is written before it has been shown; tried with made-up projects only, not with a factory.
 * **Finding and restarting:** the binary of a program is found by the `[[bin]]` name of its `Cargo.toml` (`eh3d-camdebug`, `eh3d-pnp`...), and a program the operator ended on purpose (a signal) or that refused its arguments (exit code 1 or 2) is not started again: only a crash is.
 * **The window** (`src/window.rs`, `src/gui.rs`; `--features gui`, program `eh3d-launcher-gui`): the recent projects, open or create a project, add and remove its files with the same checks as `add-layer`, and the programs of the suite with a button to start each one with the project. The state, the actions, the settings and the words are plain code with tests; the drawing is thin. Written, not seen on a screen yet.
+* **Installed versions and updates:** `retire` (or the button of the window, after a question) moves an installed version to the folder `.trash` of the installed programs and deletes nothing; `installs` shows what was installed and retired; with `updater = FULL_PATH` in `launcher.cfg`, `update` (or the button beside a program, after a question) runs EH3D-UPDATER for that project and shows what it told. Not tried with the real updater.
 
 ## 🧩 Role in EH3D
 
@@ -124,6 +125,9 @@ eh3d-launcher history [PROJECT]                  what was done with the projects
 eh3d-launcher updates                            the published versions of the programs (needs check_updates = on)
 eh3d-launcher installed                          the programs installed from the releases
 eh3d-launcher install NAME [--yes]               install the latest release, checked against its signed record
+eh3d-launcher retire NAME VERSION [--yes]        move an installed version to the trash folder (never deleted)
+eh3d-launcher installs                           what was installed and retired
+eh3d-launcher update NAME [--yes]                update a program with EH3D-UPDATER (needs updater = FULL_PATH)
 eh3d-launcher fabrication list FILE.eh3d         the branches of manufacture of a project
 eh3d-launcher fabrication profiles               the profiles of a package for manufacture
 eh3d-launcher fabrication export FILE OUT --profile NAME [--key KEYFILE] [--yes]   a signed package for a factory
@@ -135,7 +139,7 @@ eh3d-launcher-gui [--shot FILE.png ...]          the window (a build with --feat
 
 ## ⚙️ Configuration
 
-The configuration file is `launcher.cfg` in the folder of the launcher, read by `launch` and by the window: its line `workspace = FULL_PATH` is the folder the programs are started from (only the known programs of the suite are started), and the optional lines `language`, `max_restarts`, `backoff_ms`, `window_width` and `window_height` set the language of the window, how many times a program that crashed is started again, the waiting time and the size of the window. `launcher.cfg.example` lists every key with its default and its limits. Apart from it, what a person chooses is given as arguments of the command line (see Interfaces) and every default is written in the help of the command (`eh3d-launcher help`). The limits of a value are named constants of the code and are covered by tests. The lines `check_updates = on` (off by default) and `install_dir = FULL_PATH` (default: the folder `apps` of the launcher) govern the published versions.
+The configuration file is `launcher.cfg` in the folder of the launcher, read by `launch` and by the window: its line `workspace = FULL_PATH` is the folder the programs are started from (only the known programs of the suite are started), and the optional lines `language`, `max_restarts`, `backoff_ms`, `window_width` and `window_height` set the language of the window, how many times a program that crashed is started again, the waiting time and the size of the window. `launcher.cfg.example` lists every key with its default and its limits. Apart from it, what a person chooses is given as arguments of the command line (see Interfaces) and every default is written in the help of the command (`eh3d-launcher help`). The limits of a value are named constants of the code and are covered by tests. The lines `check_updates = on` (off by default) and `install_dir = FULL_PATH` (default: the folder `apps` of the launcher) govern the published versions. The line `updater = FULL_PATH` (none by default) names the program of EH3D-UPDATER that `update` may run.
 
 ## 🚀 Quick start
 
@@ -202,6 +206,7 @@ EH3D-SUITE-LAUNCHER/
 │   ├── shot.rs                                  the picture mode of the window (--shot): its arguments, read and checked without a screen
 │   ├── sshsig.rs                                the check of the OpenSSH signature of the release key
 │   ├── store.rs                                 the part of the window about published versions and installed programs
+│   ├── updater.rs                               the calls to EH3D-UPDATER (only with updater = FULL_PATH)
 │   └── window.rs                                the state of the window, no screen needed: programs, projects, files and launching
 ├── tests/
 │   ├── fabrication.rs                           tests of local manufacture, against eh3d-project when it is named

@@ -69,6 +69,7 @@ Cada linha é uma parte deste repositório e a luz diz até onde chega hoje. É 
 * **Fabrico local, sem servidor** (`src/fabrication.rs`): para um projeto `.eh3d`, os seus ramos de fabrico, um pacote novo e assinado para a fábrica conforme o perfil, a assinatura do projeto e a importação dos resultados devolvidos, com `eh3d-launcher fabrication ...` ou a secção da janela. Os passos são os do `eh3d-project` do EH3D-COMMON e dão os mesmos bytes. Nada é escrito sem ter sido mostrado antes; experimentado apenas com projetos inventados, não com uma fábrica.
 * **Procura e reinício:** o binário de um programa encontra-se pelo nome `[[bin]]` do seu `Cargo.toml` (`eh3d-camdebug`, `eh3d-pnp`...), e um programa que o operador terminou de propósito (um sinal) ou que recusou os seus argumentos (código de saída 1 ou 2) não é reiniciado: só uma falha grave é.
 * **A janela** (`src/window.rs`, `src/gui.rs`; `--features gui`, programa `eh3d-launcher-gui`): os projetos recentes, abrir ou criar um projeto, adicionar e remover os seus ficheiros com as mesmas verificações de `add-layer` e os programas da suíte com um botão que inicia cada um com o projeto. O estado, as ações, as definições e as palavras são código simples com testes; o desenho é fino. Escrita, ainda não vista num ecrã.
+* **Versões instaladas e atualizações:** `retire` (ou o botão da janela, depois de uma pergunta) move uma versão instalada para a pasta `.trash` dos programas instalados e não apaga nada; `installs` mostra o que foi instalado e retirado; com `updater = CAMINHO_COMPLETO` em `launcher.cfg`, `update` (ou o botão junto a um programa, depois de uma pergunta) executa o EH3D-UPDATER para esse projeto e mostra o que ele disse. Não experimentado com o atualizador real.
 
 ## 🧩 Papel no EH3D
 
@@ -124,6 +125,9 @@ eh3d-launcher history [PROJECT]                  what was done with the projects
 eh3d-launcher updates                            the published versions of the programs (needs check_updates = on)
 eh3d-launcher installed                          the programs installed from the releases
 eh3d-launcher install NAME [--yes]               install the latest release, checked against its signed record
+eh3d-launcher retire NAME VERSION [--yes]        mover uma versão instalada para a reciclagem (nunca é apagada)
+eh3d-launcher installs                           o que foi instalado e retirado
+eh3d-launcher update NAME [--yes]                atualizar um programa com o EH3D-UPDATER (precisa de updater = CAMINHO_COMPLETO)
 eh3d-launcher fabrication list FILE.eh3d         the branches of manufacture of a project
 eh3d-launcher fabrication profiles               the profiles of a package for manufacture
 eh3d-launcher fabrication export FILE OUT --profile NAME [--key KEYFILE] [--yes]   a signed package for a factory
@@ -135,7 +139,7 @@ eh3d-launcher-gui [--shot FILE.png ...]          the window (a build with --feat
 
 ## ⚙️ Configuração
 
-O ficheiro de configuração é `launcher.cfg`, na pasta do lançador, lido por `launch` e pela janela: a sua linha `workspace = CAMINHO_COMPLETO` é a pasta de onde se iniciam os programas (só os programas conhecidos da suíte), e as linhas opcionais `language`, `max_restarts`, `backoff_ms`, `window_width` e `window_height` fixam o idioma da janela, quantas vezes se volta a iniciar um programa que falhou, o tempo de espera e o tamanho da janela. `launcher.cfg.example` lista cada chave com o valor por omissão e os limites. Para além disso, o que a pessoa escolhe é dado como argumentos da linha de comandos (ver Interfaces) e cada valor por omissão está escrito na ajuda do comando (`eh3d-launcher help`). Os limites de um valor são constantes com nome no código, cobertas por testes. As linhas `check_updates = on` (desligada de origem) e `install_dir = CAMINHO_COMPLETO` (por omissão: a pasta `apps` do lançador) governam as versões publicadas.
+O ficheiro de configuração é `launcher.cfg`, na pasta do lançador, lido por `launch` e pela janela: a sua linha `workspace = CAMINHO_COMPLETO` é a pasta de onde se iniciam os programas (só os programas conhecidos da suíte), e as linhas opcionais `language`, `max_restarts`, `backoff_ms`, `window_width` e `window_height` fixam o idioma da janela, quantas vezes se volta a iniciar um programa que falhou, o tempo de espera e o tamanho da janela. `launcher.cfg.example` lista cada chave com o valor por omissão e os limites. Para além disso, o que a pessoa escolhe é dado como argumentos da linha de comandos (ver Interfaces) e cada valor por omissão está escrito na ajuda do comando (`eh3d-launcher help`). Os limites de um valor são constantes com nome no código, cobertas por testes. As linhas `check_updates = on` (desligada de origem) e `install_dir = CAMINHO_COMPLETO` (por omissão: a pasta `apps` do lançador) governam as versões publicadas. A linha `updater = CAMINHO_COMPLETO` (nenhuma por omissão) indica o programa do EH3D-UPDATER que `update` pode executar.
 
 ## 🚀 Início rápido
 
@@ -202,6 +206,7 @@ EH3D-SUITE-LAUNCHER/
 │   ├── shot.rs                                  o modo de captura da janela (--shot): os seus argumentos, lidos e verificados sem ecrã
 │   ├── sshsig.rs                                a verificação da assinatura OpenSSH da chave das versões
 │   ├── store.rs                                 a parte da janela sobre versões publicadas e programas instalados
+│   ├── updater.rs                               as chamadas ao EH3D-UPDATER (só com updater = CAMINHO_COMPLETO)
 │   └── window.rs                                o estado da janela sem ecrã: programas, projetos, ficheiros e arranque
 ├── tests/
 │   ├── fabrication.rs                           testes do fabrico local, contra o eh3d-project quando indicado
