@@ -84,6 +84,14 @@ EH3D-SUITE-LAUNCHER is one program of the EH3D Fabrication Suite. It works as a 
 
 How the parts of this repository fit together: who uses it, what it holds and what it depends on. The picture is drawn from `docs/architecture.json` and checked against the code.
 
+## 🖼️ Screenshots
+
+<p align="center">
+  <img src="images/screens/suite-launcher-01-window.png" alt="the window with the example project and the programs of the suite" width="100%">
+</p>
+
+<p align="center"><em>The window with the example project of `examples/` and a workspace that holds the manifests of the programs of the suite (none of them built). The picture was written by the picture mode (`--shot`) of the published program.</em></p>
+
 ## ✨ Features
 
 * **A library and a command line:** every command of `eh3d-launcher` is a function of the library, so another program of the suite can call it without starting a process.
