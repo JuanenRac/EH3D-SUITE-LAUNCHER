@@ -6,7 +6,7 @@ All notable changes to this project are documented here.
 
 ### Changed
 
-- **The workflows are checked with zizmor** (advice below high severity), and the check of the third-party notices uses the tool of EH3D-COMMON v0.5.5, the version the program is already built against.
+- **The workflows are checked with zizmor** (advice below high severity), and the check of the third-party notices uses the tool of EH3D-COMMON v0.5.6, the version the program is already built against.
 
 ### Added
 

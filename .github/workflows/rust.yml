@@ -37,7 +37,7 @@ jobs:
       - name: Check out EH3D-COMMON beside this repository
         shell: bash
         env:
-          SIBLING_REFS: "EH3D-COMMON=v0.5.5"
+          SIBLING_REFS: "EH3D-COMMON=v0.5.6"
         run: git -c advice.detachedHead=false clone --quiet --depth 1 --branch "${SIBLING_REFS#EH3D-COMMON=}" "https://github.com/${GITHUB_REPOSITORY_OWNER}/EH3D-COMMON.git" ../EH3D-COMMON
       - name: Rust toolchain
         shell: bash
@@ -67,7 +67,7 @@ jobs:
         # the tool is EH3D-COMMON's, fetched by commit so that it does not depend on the sibling tag this build uses
         run: |
           git init -q "$RUNNER_TEMP/notices"
-          git -C "$RUNNER_TEMP/notices" fetch -q --depth 1 https://github.com/JuanenRac/EH3D-COMMON.git 11c4d4936bf9e652ff3c991dfa779ce8729eed8f
+          git -C "$RUNNER_TEMP/notices" fetch -q --depth 1 https://github.com/JuanenRac/EH3D-COMMON.git 94a7f0164e050303795941e511d9b27dd53b171c
           git -C "$RUNNER_TEMP/notices" checkout -q FETCH_HEAD
           python3 -I "$RUNNER_TEMP/notices/tools/third_party_notices.py" --output docs/THIRD_PARTY_NOTICES --check
 
@@ -87,7 +87,7 @@ jobs:
       - name: Check out EH3D-COMMON beside this repository
         shell: bash
         env:
-          SIBLING_REFS: "EH3D-COMMON=v0.5.5"
+          SIBLING_REFS: "EH3D-COMMON=v0.5.6"
         run: git -c advice.detachedHead=false clone --quiet --depth 1 --branch "${SIBLING_REFS#EH3D-COMMON=}" "https://github.com/${GITHUB_REPOSITORY_OWNER}/EH3D-COMMON.git" ../EH3D-COMMON
       - name: Rust toolchain
         shell: bash
