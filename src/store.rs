@@ -9,6 +9,7 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::cli_text::Say;
 use crate::history::{self, Action};
 use crate::install::{self, Installed};
 use crate::registry::{is_newer, KNOWN_PROGRAMS};
@@ -248,6 +249,20 @@ impl Window {
             Err(e) => self.status = Status::Failed(e),
             Ok(done) => {
                 self.note_install(Action::Installed, &done.repo, &done.version, &done.dir);
+                // what a person put beside the previous version stays there: say it
+                let previous = self
+                    .store
+                    .installed
+                    .iter()
+                    .find(|i| i.repo == done.repo && i.version != done.version);
+                if let Some(old) = previous {
+                    let left = install::left_behind(&old.dir, &done.dir);
+                    if !left.is_empty() {
+                        let folder = old.dir.display().to_string();
+                        let note = Say::LeftBehind.say(self.lang, &[&left.join(", "), &folder]);
+                        self.details.push(note);
+                    }
+                }
                 self.read_installed();
                 for row in &mut self.store.rows {
                     if row.repo == done.repo {

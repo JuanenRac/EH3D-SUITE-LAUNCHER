@@ -395,3 +395,17 @@ fn runs_at_the_same_time_do_not_lose_an_entry_of_the_recent_list() {
         "the lock was left behind"
     );
 }
+
+#[test]
+fn a_version_folder_without_its_program_is_not_installed_and_can_be_set_aside() {
+    let root = temp("incomplete");
+    let app = eh3d_suite_launcher::releases::find_app("EH3D-DRILLPRO").unwrap();
+    let dir = eh3d_suite_launcher::install::version_dir(&root, app, "1.0.0");
+    fs::create_dir_all(&dir).unwrap();
+    assert!(!eh3d_suite_launcher::install::is_installed(
+        &root, app, "1.0.0"
+    ));
+    let moved = eh3d_suite_launcher::install::set_aside(&root, app, "1.0.0").unwrap();
+    assert!(!dir.exists(), "the folder is still in the way");
+    assert!(moved.is_dir() && moved.starts_with(root.join(".trash")));
+}

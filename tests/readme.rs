@@ -60,3 +60,53 @@ fn the_help_runs_and_names_the_commands() {
         assert!(text.contains(command), "the help does not name {command}");
     }
 }
+
+fn text_of(name: &str) -> String {
+    std::fs::read_to_string(root().join(name))
+        .unwrap_or_else(|e| panic!("{name}: {e}"))
+        .replace('\r', "")
+}
+
+/// The systems a README offers for download are the ones the release workflow builds.
+#[test]
+fn no_readme_offers_a_system_that_is_not_built() {
+    let workflow = text_of(".github/workflows/release-binaries.yml");
+    if workflow.contains("os: macos") {
+        return;
+    }
+    assert!(!workflow
+        .lines()
+        .any(|l| l.starts_with("# Builds") && l.contains("macOS")));
+    for suffix in ["", "_spa", "_deu", "_fra", "_ita", "_jpn", "_por", "_zho"] {
+        let name = format!("README{suffix}.md");
+        let text = text_of(&name);
+        let downloads = text
+            .lines()
+            .find(|l| l.contains("eh3d-release.json"))
+            .unwrap_or_else(|| panic!("{name} has no paragraph of downloads"));
+        assert!(!downloads.contains("macOS"), "{name}: {downloads}");
+    }
+}
+
+/// The documents are tested, so a change of them runs the tests; and what is built is what the lock file says.
+#[test]
+fn the_workflow_tests_document_changes_and_builds_what_the_lock_file_says() {
+    let rust = text_of(".github/workflows/rust.yml");
+    assert!(
+        !rust.contains("\"**.md\""),
+        "a README change skips the tests"
+    );
+    assert!(
+        !rust.contains("\"docs/**\""),
+        "a docs change skips the tests"
+    );
+    let release = text_of(".github/workflows/release-binaries.yml");
+    for line in rust.lines().chain(release.lines()) {
+        let builds = ["cargo build ", "cargo test ", "cargo clippy "]
+            .iter()
+            .any(|c| line.contains(c));
+        if builds && !line.trim_start().starts_with('#') {
+            assert!(line.contains("--locked"), "{line}");
+        }
+    }
+}

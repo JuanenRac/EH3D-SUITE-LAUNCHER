@@ -760,3 +760,52 @@ fn the_command_line_updates_only_with_an_updater_and_yes() {
     assert_eq!(ran.status.code(), Some(1));
     assert!(String::from_utf8_lossy(&ran.stdout).contains("--cli"));
 }
+
+#[test]
+fn every_program_that_can_be_installed_is_one_that_is_checked_and_launched() {
+    for app in APPS {
+        assert!(
+            eh3d_suite_launcher::registry::KNOWN_PROGRAMS.contains(&app.repo),
+            "{} is missing from the known programs",
+            app.repo
+        );
+    }
+}
+
+/// Installs the version that `fake` publishes through the window, as a person does.
+fn install_through_the_window(w: &mut Window, fake: &Fake, have: Option<&str>) {
+    w.store.channel = fake.channel();
+    let job = w.begin_check().unwrap();
+    let rows = releases::check(&job.channel, &[REPO], |_| have.map(str::to_string));
+    w.finish_check(rows);
+    assert!(w.ask_install(0));
+    let job = w.confirm_install().unwrap();
+    w.finish_install(eh3d_suite_launcher::store::run_install(&job));
+    assert!(
+        matches!(w.status, Status::Installed { .. }),
+        "{:?}",
+        w.status
+    );
+}
+
+#[test]
+fn a_new_version_says_which_files_of_the_old_folder_it_does_not_have() {
+    let data = scratch("left-behind");
+    let mut w = Window::new(data.clone());
+    w.store.online = true;
+    install_through_the_window(&mut w, &serve(release("0.1.0", Twist::default())), None);
+    assert!(w.details.is_empty(), "{:?}", w.details);
+    let old = data.join("apps").join(REPO).join("0.1.0");
+    std::fs::write(old.join("machine.cfg"), "speed = 10").unwrap();
+    install_through_the_window(
+        &mut w,
+        &serve(release("0.2.0", Twist::default())),
+        Some("0.1.0"),
+    );
+    assert!(
+        w.details.iter().any(|d| d.contains("machine.cfg")),
+        "{:?}",
+        w.details
+    );
+    assert!(old.join("machine.cfg").is_file(), "nothing is moved");
+}

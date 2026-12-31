@@ -74,6 +74,41 @@ pub fn installed(root: &Path) -> Vec<Installed> {
     out
 }
 
+/// Whether that version is there with its program (a folder alone is not an installed version).
+pub fn is_installed(root: &Path, app: &App, version: &str) -> bool {
+    installed(root)
+        .iter()
+        .any(|i| i.repo == app.repo && i.version == version)
+}
+
+/// Moves the folder of a version that has no program in it to the trash folder, as `retire` does, so that it can be installed again.
+pub fn set_aside(root: &Path, app: &App, version: &str) -> Result<PathBuf, Failure> {
+    let dir = version_dir(root, app, version);
+    retire(
+        root,
+        &Installed {
+            repo: app.repo.to_string(),
+            version: version.to_string(),
+            exe: dir.join(exe_name(app)),
+            dir,
+        },
+    )
+}
+
+/// The files of the folder of the previous version that the new one does not have: what a person put beside the program (the settings of a machine, for one) and that the new
+/// version will not find.
+pub fn left_behind(previous: &Path, new: &Path) -> Vec<String> {
+    let mut left: Vec<String> = fs::read_dir(previous)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|e| e.path().is_file() && !new.join(e.file_name()).exists())
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .collect();
+    left.sort();
+    left
+}
+
 /// The folder of the install folder that retired versions are moved to. `installed` never looks in it.
 pub const TRASH_FOLDER: &str = ".trash";
 
