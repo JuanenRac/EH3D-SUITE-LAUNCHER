@@ -1159,3 +1159,42 @@ fn an_unknown_command_or_a_missing_argument_ends_with_2_and_a_failure_of_the_wor
     );
     let _ = fs::remove_dir_all(&data);
 }
+
+/// A build in the workspace that is older than the installed version does not win over it. The build here is not even a program, so starting it fails.
+#[test]
+fn launch_starts_the_installed_version_when_it_is_newer_than_the_build() {
+    let data = temp("newest");
+    let ws = data.join("ws");
+    let repo = ws.join("EH3D-SUITE-LAUNCHER");
+    manifest(&repo, "EH3D-SUITE-LAUNCHER", "tool", "user-pc", "0.1.0");
+    let release = repo.join("target").join("release");
+    fs::create_dir_all(&release).unwrap();
+    let suffix = std::env::consts::EXE_SUFFIX;
+    fs::write(
+        release.join(format!("suite-launcher{suffix}")),
+        "not a program",
+    )
+    .unwrap();
+    let dir = data.join("apps").join("EH3D-SUITE-LAUNCHER").join("9.9.9");
+    fs::create_dir_all(&dir).unwrap();
+    fs::copy(
+        env!("CARGO_BIN_EXE_eh3d-launcher"),
+        dir.join(format!("eh3d-launcher-gui{suffix}")),
+    )
+    .unwrap();
+    fs::write(
+        data.join("launcher.cfg"),
+        format!("workspace = {}\n", ws.display()),
+    )
+    .unwrap();
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_eh3d-launcher"))
+        .args(["launch", "suite-launcher", "--", "help"])
+        .env("EH3D_LAUNCHER_DIR", &data)
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+}
