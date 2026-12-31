@@ -4,6 +4,18 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **`launch` starts the newest version:** an installed version newer than the build of the workspace wins (the build when both are the same).
+- **`install` no longer says "installed" for a folder without its program:** it says so and, with `--yes`, moves the folder to `.trash` and installs again.
+- **EH3D-PHOENIX-3DP is among the known programs:** its new versions are seen and a build of it is launched.
+- **The eight README files no longer offer macOS downloads,** which are not built at present.
+- **The workflows also run for changes of documents** (the tests read them) and build what `Cargo.lock` says (`--locked`).
+
+### Added
+
+- **A note of the files left behind after installing a new version** (command line and window): what you added beside the previous version stays there and is named. Nothing is copied or moved.
+
 ## [0.1.8] - Pending changes of the launcher
 
 ### Added

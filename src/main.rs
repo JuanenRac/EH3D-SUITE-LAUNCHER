@@ -407,27 +407,27 @@ fn launch(mut a: Args) -> Result<(), Fail> {
     Ok(())
 }
 
-/// The program to start for `name`: the one built in the workspace, or else the newest one installed from the releases.
+/// The program to start for `name`: the newest of the one built in the workspace and the one installed from the releases (the built one when both are the same version).
 fn find_program(config: &Path, name: &str, code: &str) -> Result<(String, PathBuf), Fail> {
     let built = configured_workspace(config, code).and_then(|ws| {
         let (modules, _) = discover_with_limit(&ws, max_bytes()?);
         let module = find_module(&modules, name)
             .ok_or_else(|| format!("{name}: no such program in {}", ws.display()))?;
         let bin = resolve(module, &ws, code)?;
-        Ok((module.name.clone(), bin))
+        Ok((module.name.clone(), bin, module.version.clone()))
     });
-    match built {
-        Ok(found) => Ok(found),
-        Err(why) => {
-            let root = Settings::load(config)?.install_root(config);
-            match install::newest(&root, name) {
-                Some(found) => {
-                    let bin = install::resolve(&root, &found)?;
-                    Ok((found.repo, bin))
-                }
-                None => Err(Fail::Work(why)),
-            }
+    let root = Settings::load(config)?.install_root(config);
+    let installed = install::newest(&root, name);
+    match (built, installed) {
+        (Ok((repo, bin, version)), Some(found)) if !is_newer(&found.version, &version) => {
+            Ok((repo, bin))
         }
+        (Ok((repo, bin, _)), None) => Ok((repo, bin)),
+        (_, Some(found)) => {
+            let bin = install::resolve(&root, &found)?;
+            Ok((found.repo, bin))
+        }
+        (Err(why), None) => Err(Fail::Work(why)),
     }
 }
 
@@ -535,7 +535,7 @@ fn install_command(mut a: Args) -> Result<(), Fail> {
     let release = releases::latest(&channel, app.repo).map_err(|e| e.to_string())?;
     let dir = install::version_dir(&root, app, &release.version);
     let shown = dir.display().to_string();
-    if dir.exists() {
+    if install::is_installed(&root, app, &release.version) {
         println!(
             "{}",
             fill(
@@ -545,6 +545,14 @@ fn install_command(mut a: Args) -> Result<(), Fail> {
         );
         return Ok(());
     }
+    // a folder without its program is not an installed version: it is put aside, when the person says so, and installed again
+    if dir.exists() {
+        if !yes {
+            return Err(Fail::Work(Say::Incomplete.say(lang, &[&shown])));
+        }
+        let moved = install::set_aside(&root, app, &release.version).map_err(|e| e.to_string())?;
+        note_install(lang, Action::Retired, app.repo, &release.version, &moved);
+    }
     if !yes {
         println!(
             "{}",
@@ -552,6 +560,7 @@ fn install_command(mut a: Args) -> Result<(), Fail> {
         );
         return Err(Fail::Work(Say::NeedYes.say(lang, &[])));
     }
+    let previous = install::newest(&root, app.repo);
     let done =
         install::install(&channel, app, &release, label, &root).map_err(|e| e.to_string())?;
     note_install(
@@ -568,6 +577,16 @@ fn install_command(mut a: Args) -> Result<(), Fail> {
             &[&done.repo, &done.version, &done.dir.display().to_string()]
         )
     );
+    if let Some(old) = previous {
+        let left = install::left_behind(&old.dir, &done.dir);
+        if !left.is_empty() {
+            let folder = old.dir.display().to_string();
+            println!(
+                "{}",
+                Say::LeftBehind.say(lang, &[&left.join(", "), &folder])
+            );
+        }
+    }
     Ok(())
 }
 

@@ -43,10 +43,12 @@ pub enum Say {
     UpdatePlan,
     NeedYesUpdate,
     NoUpdater,
+    Incomplete,
+    LeftBehind,
 }
 
 impl Say {
-    pub const ALL: [Say; 27] = [
+    pub const ALL: [Say; 29] = [
         Say::Error,
         Say::Note,
         Say::Written,
@@ -74,6 +76,8 @@ impl Say {
         Say::UpdatePlan,
         Say::NeedYesUpdate,
         Say::NoUpdater,
+        Say::Incomplete,
+        Say::LeftBehind,
     ];
 
     /// The words in the order of `Lang::ALL`.
@@ -88,6 +92,26 @@ impl Say {
                 "エラー：{0}",
                 "错误：{0}",
                 "erro: {0}",
+            ],
+            Say::Incomplete => [
+                "{0} exists but the program is not in it; run the command again with --yes to move the folder to .trash and install it again",
+                "{0} existe pero el programa no está dentro; repita la orden con --yes para mover la carpeta a .trash e instalarlo de nuevo",
+                "{0} ist vorhanden, aber das Programm fehlt darin; den Befehl mit --yes wiederholen, um den Ordner nach .trash zu verschieben und neu zu installieren",
+                "{0} existe mais le programme n'y est pas ; relancez la commande avec --yes pour déplacer le dossier vers .trash et le réinstaller",
+                "{0} esiste ma il programma non c'è; ripetere il comando con --yes per spostare la cartella in .trash e installarlo di nuovo",
+                "{0} はありますが、中にプログラムがありません。--yes を付けてもう一度実行すると、フォルダを .trash に移して再インストールします",
+                "{0} 存在但其中没有程序；加上 --yes 再次运行命令，将把该文件夹移到 .trash 并重新安装",
+                "{0} existe mas o programa não está lá; repita o comando com --yes para mover a pasta para .trash e instalar de novo",
+            ],
+            Say::LeftBehind => [
+                "files that the new version does not have stay in {1}, copy them if the program needs them: {0}",
+                "los archivos que la versión nueva no trae se quedan en {1}, cópielos si el programa los necesita: {0}",
+                "Dateien, die die neue Version nicht enthält, bleiben in {1}; bei Bedarf kopieren: {0}",
+                "les fichiers que la nouvelle version n'a pas restent dans {1} ; copiez-les si le programme en a besoin : {0}",
+                "i file che la nuova versione non ha restano in {1}, copiarli se il programma ne ha bisogno: {0}",
+                "新しいバージョンにないファイルは {1} に残ります。プログラムで必要な場合はコピーしてください: {0}",
+                "新版本中没有的文件保留在 {1}，如果程序需要请复制：{0}",
+                "os ficheiros que a versão nova não traz ficam em {1}, copie-os se o programa precisar deles: {0}",
             ],
             Say::Note => [
                 "note: {0}",

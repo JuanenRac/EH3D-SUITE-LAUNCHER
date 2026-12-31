@@ -4,14 +4,10 @@ on:
   push:
     branches: [main]
     paths-ignore:
-      - "**.md"
       - "images/**"
-      - "docs/**"
   pull_request:
     paths-ignore:
-      - "**.md"
       - "images/**"
-      - "docs/**"
   workflow_dispatch:
 
 concurrency:
@@ -49,17 +45,17 @@ jobs:
       - name: Format
         run: cargo fmt --check
       - name: Lints
-        run: cargo clippy --all-targets -- -D warnings
+        run: cargo clippy --locked --all-targets -- -D warnings
       - name: Lints of the window
-        run: cargo clippy --all-targets --features gui -- -D warnings
+        run: cargo clippy --locked --all-targets --features gui -- -D warnings
       - name: Tests
-        run: cargo test --all-targets
+        run: cargo test --locked --all-targets
       - name: Local manufacture gives the same bytes as eh3d-project of EH3D-COMMON
         shell: bash
         run: |
           cargo build --locked --manifest-path ../EH3D-COMMON/Cargo.toml -p eh3d-project --target-dir target/common-tool
           exe=""; if [ "$RUNNER_OS" = "Windows" ]; then exe=".exe"; fi
-          EH3D_PROJECT_BIN="$PWD/target/common-tool/debug/eh3d-project$exe" cargo test --test fabrication
+          EH3D_PROJECT_BIN="$PWD/target/common-tool/debug/eh3d-project$exe" cargo test --locked --test fabrication
 
       - name: Every dependency is in the third-party notices
         if: runner.os == 'Linux'
@@ -94,4 +90,4 @@ jobs:
         run: rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)" --profile minimal --target i686-pc-windows-msvc
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Tests of the 32-bit release profile
-        run: cargo test --no-fail-fast --profile release-checked --target i686-pc-windows-msvc --all-targets --features gui
+        run: cargo test --locked --no-fail-fast --profile release-checked --target i686-pc-windows-msvc --all-targets --features gui
