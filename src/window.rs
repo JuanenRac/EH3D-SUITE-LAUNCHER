@@ -597,14 +597,15 @@ impl Window {
             self.open_list(file, linked)
         };
         // the folder of an archive that was replaced since is said when it is opened, not only when it is verified
-        if opened {
-            let archive = self.project.as_ref().and_then(|p| p.archive.clone());
-            if let Some(a) = archive {
-                if archive::status(&a).is_ok_and(|s| s.archive_changed) {
-                    let why = Problem::ArchiveChanged(a).text(self.lang);
-                    self.fail(why);
-                }
-            }
+        let changed = self
+            .project
+            .as_ref()
+            .filter(|_| opened)
+            .and_then(|p| p.archive.clone())
+            .filter(|a| archive::status(a).is_ok_and(|s| s.archive_changed));
+        if let Some(a) = changed {
+            let why = Problem::ArchiveChanged(a).text(self.lang);
+            self.fail(why);
         }
         opened
     }

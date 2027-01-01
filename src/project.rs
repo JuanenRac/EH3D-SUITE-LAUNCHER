@@ -217,13 +217,14 @@ pub fn with_lock<T>(file: &Path, work: impl FnOnce() -> T) -> Result<T, String> 
     let ours = || fs::read_to_string(&lock).is_ok_and(|held| held == token);
     let result = std::thread::scope(|scope| {
         let (done, wait) = std::sync::mpsc::channel::<()>();
+        let held = &lock;
         scope.spawn(move || {
             let pause = std::time::Duration::from_secs(2);
             while wait.recv_timeout(pause) == Err(std::sync::mpsc::RecvTimeoutError::Timeout) {
                 if ours() {
                     let _ = fs::OpenOptions::new()
                         .write(true)
-                        .open(&lock)
+                        .open(held)
                         .and_then(|f| f.set_modified(std::time::SystemTime::now()));
                 }
             }
