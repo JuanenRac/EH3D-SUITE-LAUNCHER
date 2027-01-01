@@ -46,10 +46,11 @@ pub enum Say {
     Incomplete,
     LeftBehind,
     Ignored,
+    Older,
 }
 
 impl Say {
-    pub const ALL: [Say; 30] = [
+    pub const ALL: [Say; 31] = [
         Say::Error,
         Say::Note,
         Say::Written,
@@ -80,6 +81,7 @@ impl Say {
         Say::Incomplete,
         Say::LeftBehind,
         Say::Ignored,
+        Say::Older,
     ];
 
     /// The words in the order of `Lang::ALL`.
@@ -334,6 +336,16 @@ impl Say {
                 "launcher.cfg の {0} 行目：'{1}' は設定ではないため無視します",
                 "launcher.cfg 第 {0} 行：'{1}' 不是设置项，已忽略",
                 "launcher.cfg linha {0}: '{1}' não é uma definição e é ignorado",
+            ],
+            Say::Older => [
+                "{0}: the published version {1} is older than the installed {2}",
+                "{0}: la versión publicada {1} es anterior a la instalada {2}",
+                "{0}: die veröffentlichte Version {1} ist älter als die installierte {2}",
+                "{0} : la version publiée {1} est plus ancienne que la version installée {2}",
+                "{0}: la versione pubblicata {1} è precedente a quella installata {2}",
+                "{0}：公開されているバージョン {1} はインストール済みの {2} より古いです",
+                "{0}：发布的版本 {1} 比已安装的 {2} 旧",
+                "{0}: a versão publicada {1} é anterior à instalada {2}",
             ],
             Say::RetirePlan => [
                 "{0} {1} would be moved from {2} to the trash folder; nothing is deleted",

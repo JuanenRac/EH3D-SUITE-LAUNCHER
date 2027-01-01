@@ -161,6 +161,13 @@ pub fn newest(root: &Path, name: &str) -> Option<Installed> {
     installed(root).into_iter().find(|i| i.repo == app.repo)
 }
 
+/// The installed version that is later than `version`, when there is one: installing `version` would go back.
+pub fn later_installed(root: &Path, app: &App, version: &str) -> Option<String> {
+    newest(root, app.repo)
+        .map(|i| i.version)
+        .filter(|here| crate::registry::is_newer(here, version))
+}
+
 /// The program of an installed version, once it is seen to be inside the install folder.
 pub fn resolve(root: &Path, found: &Installed) -> Result<PathBuf, String> {
     if crate::launch::is_inside(&found.exe, root) {

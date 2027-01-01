@@ -629,6 +629,22 @@ fn a_lock_is_renewed_and_only_its_owner_removes_it() {
     assert_eq!(std::fs::read_to_string(&lock).unwrap(), "another run");
 }
 
+/// A published version older than the installed one is recognised before it is installed.
+#[test]
+fn going_back_to_an_older_published_version_is_recognised() {
+    let root = scratch("older");
+    let app = releases::find_app(REPO).unwrap();
+    let dir = install::version_dir(&root, app, "0.2.0");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join(program()), b"x").unwrap();
+    assert_eq!(
+        install::later_installed(&root, app, "0.1.0").as_deref(),
+        Some("0.2.0")
+    );
+    assert_eq!(install::later_installed(&root, app, "0.2.0"), None);
+    assert_eq!(install::later_installed(&root, app, "0.3.0"), None);
+}
+
 fn published(version: &str) -> Published {
     Published {
         version: version.to_string(),

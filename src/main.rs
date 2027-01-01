@@ -558,6 +558,13 @@ fn install_command(mut a: Args) -> Result<(), Fail> {
         let moved = install::set_aside(&root, app, &release.version).map_err(|e| e.to_string())?;
         note_install(lang, Action::Retired, app.repo, &release.version, &moved);
     }
+    // the latest published one may be older than what is here (a release that was withdrawn): going back is said
+    if let Some(here) = install::later_installed(&root, app, &release.version) {
+        println!(
+            "{}",
+            Say::Older.say(lang, &[app.repo, &release.version, &here])
+        );
+    }
     if !yes {
         println!(
             "{}",
