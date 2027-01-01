@@ -6,7 +6,7 @@ EH3D-SUITE-LAUNCHER is a working program on a computer: a library (`eh3d_suite_l
 
 ## Capabilities
 
-The official state of each capability is in `REQUIREMENTS.md`. The register has 42 requirements: 35 implemented, 3 prototype, 4 planned and 0 validated. By progress: 35 done, 3 partial, 0 pending and 4 blocked. This page never states a state that `REQUIREMENTS.md` does not.
+The official state of each capability is in `REQUIREMENTS.md`. The register has 42 requirements: 36 implemented, 3 prototype, 3 planned and 0 validated. By progress: 36 done, 3 partial, 0 pending and 3 blocked. This page never states a state that `REQUIREMENTS.md` does not.
 
 ## Open questions
 

@@ -30,7 +30,7 @@ The hub of the suite: every repository says what it is in its `eh3d.project.json
 ## Where it sits
 
 * **It reads:** the `eh3d.project.json` of the repositories next to it, `Cargo.toml` of a program for its binary name, the project files, the list of recent projects and its settings file (`launcher.cfg`).
-* **It writes:** the project file and the list of recent projects, through a temporary file; it never writes to a manifest or to the files of a job.
+* **It writes:** the project file and the list of recent projects, through a temporary file; the history of the projects and the record of installations; the programs it installs, each version in a folder of its own, when the check over the network is on and the person says yes; and, for a `.eh3d` archive, its working folder and, on request, the branch of manufacture of the archive. It never writes to a manifest of a program.
 * **It is read by:** nothing reads it: it starts the other programs of the suite, which exchange work through files or through the server and never depend on each other.
 * **It depends on:** the shared crates of EH3D-COMMON at build time; at run time it looks for the programs built next to it.
 

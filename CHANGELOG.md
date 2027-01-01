@@ -6,6 +6,7 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- **The register, the scope and the manifest say what the program does:** the call of the updater from the window is listed as done, what is written to disk is complete and the manifest no longer calls the project list `.eh3dproj`.
 - **An updater that hangs is stopped** after `updater_timeout_s` (`launcher.cfg`, one hour by default), and only the end of what it writes is kept.
 - **`install` says when it would go back** to a published version older than the installed one.
 - **A cut unpacking no longer blocks the next one:** a folder that is not there yet is written under a temporary name and renamed when it is complete.
