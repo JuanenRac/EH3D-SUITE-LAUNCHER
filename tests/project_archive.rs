@@ -546,6 +546,32 @@ fn the_short_job_of_an_older_version_is_read_and_the_next_save_writes_the_full_o
 }
 
 #[test]
+fn a_work_zero_of_an_archive_that_is_not_two_numbers_is_refused_and_not_read_as_the_origin() {
+    for zero in [r#"{"x":"12","y":-2.0}"#, r#"{"x":1.5}"#, r#""origin""#] {
+        let dir = scratch("bad_zero");
+        let archive = dir.join("old.eh3d");
+        let kit: BranchKit<'_> =
+            eh3d_project::manufacturing::kit("manufacturing", "manufacturing.json", "0.1.4");
+        let identity = Identity {
+            name: Some("Old".into()),
+            id: None,
+        };
+        let record = format!(
+            r#"{{"name":"Old","layers":[{{"path":"layers/a.drl","kind":"drill","name":"Holes","sha256":"00"}}],"zero":{zero}}}"#
+        );
+        kit.update(&archive, &identity, |_, copy| {
+            copy.put("project.json", record.clone().into_bytes())?;
+            copy.put("layers/a.drl", b"M48\nM30\n".to_vec())
+        })
+        .unwrap();
+        let why = check(&archive).unwrap_err();
+        assert!(why.contains("work zero"), "{zero}: {why}");
+        assert!(open(&archive).is_err(), "{zero}");
+        assert!(!dir.join("old_files").exists(), "{zero}");
+    }
+}
+
+#[test]
 fn a_job_of_a_newer_major_version_is_not_written_over() {
     let (_, archive) = made("newer");
     let kit: BranchKit<'_> =

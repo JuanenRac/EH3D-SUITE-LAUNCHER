@@ -99,6 +99,17 @@ pub fn write_atomic(file: &Path, text: &str) -> std::io::Result<()> {
     use std::io::Write;
     use std::sync::atomic::{AtomicU64, Ordering};
     static COUNTER: AtomicU64 = AtomicU64::new(0);
+    // a list kept as a link to a shared folder is written where the link points and stays a link; a link to a file of another kind is not written through
+    let linked;
+    let file = if fs::symlink_metadata(file).is_ok_and(|m| m.file_type().is_symlink()) {
+        linked = fs::canonicalize(file)?;
+        if linked.extension() != file.extension() {
+            return Err(std::io::Error::other("is a link to a file of another kind"));
+        }
+        linked.as_path()
+    } else {
+        file
+    };
     let mut tmp = file.as_os_str().to_owned();
     tmp.push(format!(
         ".{}.{}.tmp",

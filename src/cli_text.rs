@@ -104,14 +104,14 @@ impl Say {
                 "{0} existe mas o programa não está lá; repita o comando com --yes para mover a pasta para .trash e instalar de novo",
             ],
             Say::LeftBehind => [
-                "files that the new version does not have stay in {1}, copy them if the program needs them: {0}",
-                "los archivos que la versión nueva no trae se quedan en {1}, cópielos si el programa los necesita: {0}",
-                "Dateien, die die neue Version nicht enthält, bleiben in {1}; bei Bedarf kopieren: {0}",
-                "les fichiers que la nouvelle version n'a pas restent dans {1} ; copiez-les si le programme en a besoin : {0}",
-                "i file che la nuova versione non ha restano in {1}, copiarli se il programma ne ha bisogno: {0}",
-                "新しいバージョンにないファイルは {1} に残ります。プログラムで必要な場合はコピーしてください: {0}",
-                "新版本中没有的文件保留在 {1}，如果程序需要请复制：{0}",
-                "os ficheiros que a versão nova não traz ficam em {1}, copie-os se o programa precisar deles: {0}",
+                "files that the new version does not have, or has with other contents, stay in {1}, copy them if the program needs them: {0}",
+                "los archivos que la versión nueva no trae, o trae con otro contenido, se quedan en {1}, cópielos si el programa los necesita: {0}",
+                "Dateien, die die neue Version nicht oder mit anderem Inhalt enthält, bleiben in {1}; bei Bedarf kopieren: {0}",
+                "les fichiers que la nouvelle version n'a pas, ou a avec un autre contenu, restent dans {1} ; copiez-les si le programme en a besoin : {0}",
+                "i file che la nuova versione non ha, o ha con un altro contenuto, restano in {1}, copiarli se il programma ne ha bisogno: {0}",
+                "新しいバージョンにない、または内容が異なるファイルは {1} に残ります。プログラムで必要な場合はコピーしてください: {0}",
+                "新版本中没有或内容不同的文件保留在 {1}，如果程序需要请复制：{0}",
+                "os ficheiros que a versão nova não traz, ou traz com outro conteúdo, ficam em {1}, copie-os se o programa precisar deles: {0}",
             ],
             Say::Note => [
                 "note: {0}",
@@ -725,42 +725,42 @@ const TITLE: [&str; 8] = [
 const NOTES: [[&str; 3]; 8] = [
     [
         "PROJECT is an archive (.eh3d) or a project list (.eh3dlist).",
-        "list takes --workspace, or the variable EH3D_WORKSPACE, or '..'; launch takes the line 'workspace = FULL_PATH' of launcher.cfg only.",
+        "list takes --workspace, or the variable EH3D_WORKSPACE, or the line 'workspace' of launcher.cfg, or '..'; launch takes the line 'workspace = FULL_PATH' of launcher.cfg only.",
         "launcher.cfg, the recent projects and the history are in the folder of EH3D_LAUNCHER_DIR (default: the application data folder).",
     ],
     [
         "PROJECT es un paquete (.eh3d) o una lista de proyecto (.eh3dlist).",
-        "list usa --workspace, o la variable EH3D_WORKSPACE, o '..'; launch usa solo la línea 'workspace = RUTA_COMPLETA' de launcher.cfg.",
+        "list usa --workspace, o la variable EH3D_WORKSPACE, o la línea 'workspace' de launcher.cfg, o '..'; launch usa solo la línea 'workspace = RUTA_COMPLETA' de launcher.cfg.",
         "launcher.cfg, los proyectos recientes y el historial están en la carpeta de EH3D_LAUNCHER_DIR (por defecto: la de datos de aplicación).",
     ],
     [
         "PROJECT ist ein Archiv (.eh3d) oder eine Projektliste (.eh3dlist).",
-        "list nutzt --workspace, die Variable EH3D_WORKSPACE oder '..'; launch nutzt nur die Zeile 'workspace = VOLLSTÄNDIGER_PFAD' aus launcher.cfg.",
+        "list nutzt --workspace, die Variable EH3D_WORKSPACE, die Zeile 'workspace' aus launcher.cfg oder '..'; launch nutzt nur die Zeile 'workspace = VOLLSTÄNDIGER_PFAD' aus launcher.cfg.",
         "launcher.cfg, letzte Projekte und Verlauf liegen im Ordner aus EH3D_LAUNCHER_DIR (Standard: Ordner der Anwendungsdaten).",
     ],
     [
         "PROJECT est une archive (.eh3d) ou une liste de projet (.eh3dlist).",
-        "list prend --workspace, ou la variable EH3D_WORKSPACE, ou '..' ; launch ne prend que la ligne 'workspace = CHEMIN_COMPLET' de launcher.cfg.",
+        "list prend --workspace, ou la variable EH3D_WORKSPACE, ou la ligne 'workspace' de launcher.cfg, ou '..' ; launch ne prend que la ligne 'workspace = CHEMIN_COMPLET' de launcher.cfg.",
         "launcher.cfg, les projets récents et l'historique sont dans le dossier de EH3D_LAUNCHER_DIR (par défaut : les données d'application).",
     ],
     [
         "PROJECT è un archivio (.eh3d) o un elenco di progetto (.eh3dlist).",
-        "list usa --workspace, o la variabile EH3D_WORKSPACE, o '..'; launch usa solo la riga 'workspace = PERCORSO_COMPLETO' di launcher.cfg.",
+        "list usa --workspace, o la variabile EH3D_WORKSPACE, o la riga 'workspace' di launcher.cfg, o '..'; launch usa solo la riga 'workspace = PERCORSO_COMPLETO' di launcher.cfg.",
         "launcher.cfg, i progetti recenti e la cronologia sono nella cartella di EH3D_LAUNCHER_DIR (predefinita: i dati delle applicazioni).",
     ],
     [
         "PROJECT はアーカイブ（.eh3d）またはプロジェクト一覧（.eh3dlist）です。",
-        "list は --workspace、変数 EH3D_WORKSPACE、または '..' を使います。launch は launcher.cfg の 'workspace = フルパス' の行だけを使います。",
+        "list は --workspace、変数 EH3D_WORKSPACE、launcher.cfg の 'workspace' の行、または '..' を使います。launch は launcher.cfg の 'workspace = フルパス' の行だけを使います。",
         "launcher.cfg、最近のプロジェクト、履歴は EH3D_LAUNCHER_DIR のフォルダにあります（既定：アプリケーションデータのフォルダ）。",
     ],
     [
         "PROJECT 是压缩包（.eh3d）或项目列表（.eh3dlist）。",
-        "list 使用 --workspace、变量 EH3D_WORKSPACE 或 '..'；launch 只使用 launcher.cfg 中的 'workspace = 完整路径' 一行。",
+        "list 使用 --workspace、变量 EH3D_WORKSPACE、launcher.cfg 中的 'workspace' 一行或 '..'；launch 只使用 launcher.cfg 中的 'workspace = 完整路径' 一行。",
         "launcher.cfg、最近项目和历史记录位于 EH3D_LAUNCHER_DIR 指定的文件夹（默认：应用数据文件夹）。",
     ],
     [
         "PROJECT é um arquivo (.eh3d) ou uma lista de projeto (.eh3dlist).",
-        "list usa --workspace, ou a variável EH3D_WORKSPACE, ou '..'; launch usa só a linha 'workspace = CAMINHO_COMPLETO' de launcher.cfg.",
+        "list usa --workspace, ou a variável EH3D_WORKSPACE, ou a linha 'workspace' do launcher.cfg, ou '..'; launch usa só a linha 'workspace = CAMINHO_COMPLETO' de launcher.cfg.",
         "launcher.cfg, os projetos recentes e o histórico estão na pasta de EH3D_LAUNCHER_DIR (por omissão: a dos dados de aplicações).",
     ],
 ];
