@@ -573,6 +573,24 @@ fn a_check_that_could_not_ask_is_a_problem_in_the_window() {
     assert!(w.status.is_problem(), "{:?}", w.status);
 }
 
+/// A key that is misspelt is told with its line; the command still runs.
+#[test]
+fn a_misspelt_key_of_the_settings_file_is_told() {
+    let data = scratch("misspelt");
+    std::fs::write(data.join("launcher.cfg"), "# mine\nchek_updates = on\n").unwrap();
+    let out = Command::new(BIN)
+        .arg("installed")
+        .env("EH3D_LAUNCHER_DIR", &data)
+        .output()
+        .unwrap();
+    let said = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.success(), "{said}");
+    assert!(
+        said.contains("chek_updates") && said.contains('2'),
+        "{said}"
+    );
+}
+
 fn published(version: &str) -> Published {
     Published {
         version: version.to_string(),

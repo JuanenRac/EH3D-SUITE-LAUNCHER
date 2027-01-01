@@ -6,6 +6,7 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- **A key of `launcher.cfg` that nothing reads is told with its line** (in the command line and in the window) instead of being ignored in silence.
 - **The window tells when a check could not ask:** it no longer shows only "new versions: 0"; the number of programs not checked is said and marked as a problem.
 
 ## [0.1.9] - Project files, installed versions and safer installs

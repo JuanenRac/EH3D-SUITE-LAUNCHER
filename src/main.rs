@@ -172,6 +172,10 @@ fn run(mut args: Vec<String>) -> Result<(), Fail> {
         return Ok(());
     }
     let cmd = args.remove(0);
+    // a file that cannot be understood is refused by the command that reads it
+    for (line, key) in Settings::load(&data_dir()).unwrap_or_default().ignored {
+        eprintln!("{}", Say::Ignored.say(lang, &[&line.to_string(), &key]));
+    }
     let mut a = Args {
         command: &cmd,
         rest: args,

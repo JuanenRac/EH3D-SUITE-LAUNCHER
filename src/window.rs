@@ -11,6 +11,7 @@ use crate::archive::{self, Allow, Problem};
 use crate::browse::{self, Browser};
 use crate::fab_window::{FabPanel, PickField};
 use crate::history::{self, Action};
+use crate::cli_text::Say;
 use crate::lang::{fill, Lang, Msg};
 use crate::launch::{
     configured_workspace, message, resolve, supervise, Msg as LaunchMsg, Outcome, Policy,
@@ -370,6 +371,10 @@ impl Window {
             fixed_workspace: None,
         };
         w.reload();
+        for (line, key) in &w.settings.ignored {
+            let note = Say::Ignored.say(w.lang, &[&line.to_string(), key]);
+            w.details.push(note);
+        }
         if let Some(e) = bad {
             w.status = Status::BadSettings(e);
         }

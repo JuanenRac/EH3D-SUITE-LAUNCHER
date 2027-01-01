@@ -40,6 +40,8 @@ pub struct Settings {
     pub install_dir: Option<PathBuf>,
     /// The program of EH3D-UPDATER the launcher may call (`updater = FULL_PATH`); `None`, the default, offers no update.
     pub updater: Option<PathBuf>,
+    /// The lines that no reader of the file understands, as (line, key): a key that is misspelt is told, not silently dropped.
+    pub ignored: Vec<(usize, String)>,
 }
 
 impl Default for Settings {
@@ -54,6 +56,7 @@ impl Default for Settings {
             check_updates: false,
             install_dir: None,
             updater: None,
+            ignored: Vec::new(),
         }
     }
 }
@@ -85,6 +88,7 @@ impl Settings {
                 continue;
             }
             let Some((key, value)) = raw.split_once('=') else {
+                s.ignored.push((line, raw.to_string()));
                 continue;
             };
             let (key, value) = (key.trim(), value.trim().trim_matches('"'));
@@ -156,7 +160,9 @@ impl Settings {
                     }
                     s.updater = Some(path);
                 }
-                _ => {}
+                // read by `launch::configured_workspace`
+                "workspace" => {}
+                _ => s.ignored.push((line, key.to_string())),
             }
         }
         Ok(s)
