@@ -23,6 +23,7 @@ pub const MAX_BACKOFF_MS: u64 = 30_000;
 pub const MIN_WINDOW: (u32, u32) = (640, 420);
 pub const MAX_WINDOW: (u32, u32) = (7680, 4320);
 pub const MAX_FILE_MIB_LIMITS: (u64, u64) = (1, 1024);
+pub const UPDATER_TIMEOUT_LIMITS: (u64, u64) = (1, 86_400);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Settings {
@@ -40,6 +41,10 @@ pub struct Settings {
     pub install_dir: Option<PathBuf>,
     /// The program of EH3D-UPDATER the launcher may call (`updater = FULL_PATH`); `None`, the default, offers no update.
     pub updater: Option<PathBuf>,
+    /// The longest the updater is waited for, in seconds (`updater_timeout_s`).
+    pub updater_timeout_s: u64,
+    /// The lines that no reader of the file understands, as (line, key): a key that is misspelt is told, not silently dropped.
+    pub ignored: Vec<(usize, String)>,
 }
 
 impl Default for Settings {
@@ -54,6 +59,8 @@ impl Default for Settings {
             check_updates: false,
             install_dir: None,
             updater: None,
+            updater_timeout_s: crate::updater::DEFAULT_TIMEOUT_S,
+            ignored: Vec::new(),
         }
     }
 }
@@ -85,6 +92,7 @@ impl Settings {
                 continue;
             }
             let Some((key, value)) = raw.split_once('=') else {
+                s.ignored.push((line, raw.to_string()));
                 continue;
             };
             let (key, value) = (key.trim(), value.trim().trim_matches('"'));
@@ -156,7 +164,18 @@ impl Settings {
                     }
                     s.updater = Some(path);
                 }
-                _ => {}
+                "updater_timeout_s" => {
+                    s.updater_timeout_s = number(
+                        line,
+                        key,
+                        value,
+                        UPDATER_TIMEOUT_LIMITS.0,
+                        UPDATER_TIMEOUT_LIMITS.1,
+                    )?;
+                }
+                // read by `launch::configured_workspace`
+                "workspace" => {}
+                _ => s.ignored.push((line, key.to_string())),
             }
         }
         Ok(s)

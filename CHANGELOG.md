@@ -4,6 +4,18 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The register, the scope and the manifest say what the program does:** the call of the updater from the window is listed as done, what is written to disk is complete and the manifest no longer calls the project list `.eh3dproj`.
+- **An updater that hangs is stopped** after `updater_timeout_s` (`launcher.cfg`, one hour by default), and only the end of what it writes is kept.
+- **`install` says when it would go back** to a published version older than the installed one.
+- **A cut unpacking no longer blocks the next one:** a folder that is not there yet is written under a temporary name and renamed when it is complete.
+- **The window warns as it opens an archive that was changed since its folder was written,** not only when the project is verified or a program is started.
+- **A long save keeps its lock:** the lock of a project is renewed while its owner works, and a run only removes the lock that it made.
+- **A cut installation leaves less behind:** the unpacked files are flushed to disk before the version folder gets its name, and abandoned staging folders are removed at the next installation.
+- **A key of `launcher.cfg` that nothing reads is told with its line** (in the command line and in the window) instead of being ignored in silence.
+- **The window tells when a check could not ask:** it no longer shows only "new versions: 0"; the number of programs not checked is said and marked as a problem.
+
 ## [0.1.9] - Project files, installed versions and safer installs
 
 ### Fixed

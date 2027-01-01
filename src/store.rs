@@ -117,10 +117,12 @@ pub struct UpdateJob {
     /// The program of EH3D-UPDATER, from `launcher.cfg`.
     pub program: PathBuf,
     pub repo: &'static str,
+    /// The longest it is waited for.
+    pub limit: std::time::Duration,
 }
 
 pub fn run_update(job: &UpdateJob) -> Result<Report, String> {
-    updater::run(&job.program, job.repo)
+    updater::run_within(&job.program, job.repo, job.limit)
 }
 
 impl Window {
@@ -193,7 +195,8 @@ impl Window {
             })
             .collect();
         let newer = rows.iter().filter(|r| r.state == State::Newer).count();
-        self.status = Status::Checked { newer };
+        let failed = rows.iter().filter(|r| r.published.is_err()).count();
+        self.status = Status::Checked { newer, failed };
         self.store.rows = rows;
     }
 
@@ -397,7 +400,12 @@ impl Window {
         self.status = Status::Updating {
             name: repo.to_string(),
         };
-        Some(UpdateJob { program, repo })
+        let limit = std::time::Duration::from_secs(self.settings.updater_timeout_s);
+        Some(UpdateJob {
+            program,
+            repo,
+            limit,
+        })
     }
 
     /// What the updater told: its lines are kept to be shown, and the programs are read again.

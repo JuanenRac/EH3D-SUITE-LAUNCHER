@@ -31,3 +31,6 @@ check_updates = off
 # The program of EH3D-UPDATER that the command update and the button Update may run (a full path). Without the line, the default, nothing of it is offered.
 # The updater keeps its own settings: the launcher only gives it the name of the project.
 # updater = C:\EH3D\eh3d-updater.exe
+
+# The longest the updater is waited for, in seconds (1 to 86400); one that has not ended by then is stopped.
+# updater_timeout_s = 3600

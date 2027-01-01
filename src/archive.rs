@@ -521,16 +521,57 @@ pub fn unpack(archive: &Path, dir: &Path) -> Result<(PathBuf, usize), String> {
             dir.display()
         ));
     }
-    fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
-    let root = dir
-        .canonicalize()
-        .map_err(|e| format!("{}: {e}", dir.display()))?;
     let files: Vec<(&str, &[u8])> = job
         .iter()
         .map(|f| (f.rel.as_str(), f.bytes.as_slice()))
         .collect();
-    write_files(&root, &files, &mut project, &list)?;
+    if fs::symlink_metadata(dir).is_err() {
+        write_new_folder(dir, &files, &mut project)?;
+    } else {
+        let root = dir
+            .canonicalize()
+            .map_err(|e| format!("{}: {e}", dir.display()))?;
+        write_files(&root, &files, &mut project, &list)?;
+    }
     Ok((list, job.len()))
+}
+
+/// Writes a folder that is not there yet under another name beside it and gives it its name at the end: a run that is cut (the power, a killed process) leaves no half
+/// written folder that would stop the next try.
+fn write_new_folder(
+    dir: &Path,
+    files: &[(&str, &[u8])],
+    project: &mut Project,
+) -> Result<(), String> {
+    let at = |p: &Path, e: std::io::Error| format!("{}: {e}", p.display());
+    if let Some(parent) = dir.parent().filter(|p| !p.as_os_str().is_empty()) {
+        fs::create_dir_all(parent).map_err(|e| at(parent, e))?;
+    }
+    let mut number = 0;
+    let part = loop {
+        let mut name = dir.as_os_str().to_owned();
+        name.push(format!(".part-{}-{number}", std::process::id()));
+        let part = PathBuf::from(name);
+        match fs::create_dir(&part) {
+            Ok(()) => break part,
+            // left by an earlier run: another name, it is not touched
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => number += 1,
+            Err(e) => return Err(at(&part, e)),
+        }
+    };
+    let written = part
+        .canonicalize()
+        .map_err(|e| at(&part, e))
+        .and_then(|root| {
+            let list = root.join(format!("project.{}", crate::project::EXTENSION));
+            write_files(&root, files, project, &list)
+        })
+        .and_then(|()| fs::rename(&part, dir).map_err(|e| at(dir, e)));
+    if written.is_err() {
+        // only what this call made is in it
+        let _ = fs::remove_dir_all(&part);
+    }
+    written
 }
 
 /// Writes the files below `root` and then the project list. When one of them fails, the files this call made are removed again, so that the same unpacking can be

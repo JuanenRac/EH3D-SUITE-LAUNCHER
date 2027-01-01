@@ -9,6 +9,7 @@
 
 use crate::archive::{self, Allow, Problem};
 use crate::browse::{self, Browser};
+use crate::cli_text::Say;
 use crate::fab_window::{FabPanel, PickField};
 use crate::history::{self, Action};
 use crate::lang::{fill, Lang, Msg};
@@ -140,6 +141,8 @@ pub enum Status {
     Checking,
     Checked {
         newer: usize,
+        /// The programs whose latest release could not be asked for.
+        failed: usize,
     },
     Installing {
         name: String,
@@ -228,7 +231,15 @@ impl Status {
             Status::NeedFileName => Msg::NeedFileName.tr(lang).to_string(),
             Status::UpdatesOff(file) => fill(Msg::UpdatesOff.tr(lang), &[file.as_str()]),
             Status::Checking => Msg::Checking.tr(lang).to_string(),
-            Status::Checked { newer } => fill(Msg::CheckDone.tr(lang), &[n(*newer).as_str()]),
+            Status::Checked { newer, failed } => {
+                let found = fill(Msg::CheckDone.tr(lang), &[n(*newer).as_str()]);
+                if *failed == 0 {
+                    found
+                } else {
+                    let not = fill(Msg::CheckFailed.tr(lang), &[n(*failed).as_str()]);
+                    format!("{found}; {not}")
+                }
+            }
             Status::Installing { name } => fill(Msg::Installing.tr(lang), &[name.as_str()]),
             Status::Installed { name, version, dir } => fill(
                 Msg::InstallDone.tr(lang),
@@ -258,6 +269,8 @@ impl Status {
                 | Status::NeedFileName
                 | Status::UpdatesOff(_)
                 | Status::UpdateFailed { .. }
+                // "no new version" means nothing when somebody could not be asked
+                | Status::Checked { failed: 1.., .. }
         )
     }
 }
@@ -358,6 +371,10 @@ impl Window {
             fixed_workspace: None,
         };
         w.reload();
+        for (line, key) in &w.settings.ignored {
+            let note = Say::Ignored.say(w.lang, &[&line.to_string(), key]);
+            w.details.push(note);
+        }
         if let Some(e) = bad {
             w.status = Status::BadSettings(e);
         }
@@ -569,15 +586,28 @@ impl Window {
     /// Opens a project and puts it at the head of the recent ones. A `.eh3d` archive is unpacked beside itself the first time (`archive::open`) and the list of its folder is worked
     /// on; the archive is what is remembered.
     pub fn open_project(&mut self, file: &Path) -> bool {
-        if archive::is_archive(file) {
-            return match archive::open(file) {
+        let opened = if archive::is_archive(file) {
+            match archive::open(file) {
                 Ok((list, _, _)) => self.open_list(&list, Some(file.to_path_buf())),
                 Err(e) => self.fail(e),
-            };
+            }
+        } else {
+            // a list that is the working folder of an archive is that archive
+            let linked = archive::archive_of(file);
+            self.open_list(file, linked)
+        };
+        // the folder of an archive that was replaced since is said when it is opened, not only when it is verified
+        let changed = self
+            .project
+            .as_ref()
+            .filter(|_| opened)
+            .and_then(|p| p.archive.clone())
+            .filter(|a| archive::status(a).is_ok_and(|s| s.archive_changed));
+        if let Some(a) = changed {
+            let why = Problem::ArchiveChanged(a).text(self.lang);
+            self.fail(why);
         }
-        // a list that is the working folder of an archive is that archive
-        let linked = archive::archive_of(file);
-        self.open_list(file, linked)
+        opened
     }
 
     fn open_list(&mut self, file: &Path, archive: Option<PathBuf>) -> bool {

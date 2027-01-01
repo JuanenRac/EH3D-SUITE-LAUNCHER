@@ -187,6 +187,7 @@ pub enum Msg {
     ConfirmText,
     ConfirmYes,
     CheckDone,
+    CheckFailed,
     Installing,
     InstallDone,
     UpdatesOff,
@@ -205,7 +206,7 @@ pub enum Msg {
 }
 
 impl Msg {
-    pub const ALL: [Msg; 109] = [
+    pub const ALL: [Msg; 110] = [
         Msg::NewProject,
         Msg::OpenProject,
         Msg::Refresh,
@@ -300,6 +301,7 @@ impl Msg {
         Msg::ConfirmText,
         Msg::ConfirmYes,
         Msg::CheckDone,
+        Msg::CheckFailed,
         Msg::Installing,
         Msg::InstallDone,
         Msg::UpdatesOff,
@@ -1259,6 +1261,16 @@ impl Msg {
                 "新しいバージョン：{0}",
                 "新版本：{0}",
                 "versões novas: {0}",
+            ],
+            Msg::CheckFailed => [
+                "not checked: {0}",
+                "sin comprobar: {0}",
+                "nicht geprüft: {0}",
+                "non vérifiées : {0}",
+                "non controllati: {0}",
+                "確認できなかった数：{0}",
+                "未能检查：{0}",
+                "por verificar: {0}",
             ],
             Msg::Installing => [
                 "installing {0}...",

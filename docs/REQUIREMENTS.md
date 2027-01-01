@@ -2,7 +2,7 @@
 
 This register is the single source of the state of each capability: `STATUS.md` and the README files cite it and never state a state that it does not. A state is one of `planned`, `prototype`, `implemented` and `validated`. `validated` means that a person has run the capability on a real machine and the evidence of the manifest says `bench` or `field`; nothing here is validated, because nothing of this program has been run with the real programs of the suite on a workshop machine.
 
-The register has 42 requirements: 35 implemented, 3 prototype, 4 planned and 0 validated. By progress: 35 done, 3 partial, 0 pending and 4 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
+The register has 42 requirements: 36 implemented, 3 prototype, 3 planned and 0 validated. By progress: 36 done, 3 partial, 0 pending and 3 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
 
 ## How to read the register
 
@@ -63,7 +63,7 @@ The check is `tests/reqs.rs`: it reads this table, finds each test and fails whe
 | ID | Requirement | State | Progress | Evidence | Test | Limits |
 |---|---|---|---|---|---|---|
 | SLCH-024 | The machines of the workshop are discovered on the network. | planned | blocked | none | `planned:discovery::the_machines_of_the_workshop_are_discovered` | Needs the machine-control programs to announce themselves. |
-| SLCH-025 | The updater is called from the window. | planned | blocked | none | `planned:updater::the_window_calls_the_updater` | Needs the updater to be startable with a project. |
+| SLCH-025 | The updater is called from the window. | implemented | done | host-test | `src/window::the_window_calls_the_updater_only_when_one_is_set_and_after_the_yes` | Tried with stand-in programs, not with the real updater. |
 | SLCH-026 | A project is an archive that contains its files. | implemented | done | host-test | `project_archive::a_file_from_another_folder_is_copied_in_and_saved_and_taken_out_again` | Tried with invented files; no other program of the suite has read an archive saved by the launcher in a test. |
 | SLCH-027 | The launcher runs the real programs of the suite in a workshop. | planned | blocked | none | `planned:workshop::the_real_programs_are_started_and_restarted_in_a_workshop` | Needs a workshop with the programs built. |
 | SLCH-028 | The window is looked at on a screen of each system. | planned | blocked | none | `planned:window_screen::the_window_matches_the_reference_picture` | Needs a person at a screen. |

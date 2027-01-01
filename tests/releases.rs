@@ -564,6 +564,110 @@ fn a_check_says_what_is_new_and_stops_asking_when_the_network_is_down() {
         .all(|r| matches!(r.published, Err(Failure::Network(_)))));
 }
 
+/// A check that could not ask is not shown as "nothing new".
+#[test]
+fn a_check_that_could_not_ask_is_a_problem_in_the_window() {
+    let mut w = Window::new(scratch("check-failed"));
+    let down = Err(Failure::Network("down".into()));
+    w.finish_check(vec![releases::judge(REPO, None, down, Some(label()))]);
+    assert!(w.status.is_problem(), "{:?}", w.status);
+}
+
+/// A key that is misspelt is told with its line; the command still runs.
+#[test]
+fn a_misspelt_key_of_the_settings_file_is_told() {
+    let data = scratch("misspelt");
+    std::fs::write(data.join("launcher.cfg"), "# mine\nchek_updates = on\n").unwrap();
+    let out = Command::new(BIN)
+        .arg("installed")
+        .env("EH3D_LAUNCHER_DIR", &data)
+        .output()
+        .unwrap();
+    let said = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.success(), "{said}");
+    assert!(
+        said.contains("chek_updates") && said.contains('2'),
+        "{said}"
+    );
+}
+
+/// What a cut installation left is removed later; a folder of another name is left alone.
+#[test]
+fn the_staging_folders_of_a_cut_installation_are_removed() {
+    let root = scratch("staging");
+    std::fs::create_dir_all(root.join(".staging-1-0").join("unpacked")).unwrap();
+    std::fs::create_dir_all(root.join(".staging-mine")).unwrap();
+    let hour = std::time::Duration::from_secs(3600);
+    assert_eq!(install::clean_staging(&root, hour), 0);
+    assert_eq!(install::clean_staging(&root, std::time::Duration::ZERO), 1);
+    assert!(!root.join(".staging-1-0").exists());
+    assert!(root.join(".staging-mine").exists());
+}
+
+/// A long piece of work keeps its lock fresh, and a lock that another run took over is not removed.
+#[test]
+fn a_lock_is_renewed_and_only_its_owner_removes_it() {
+    use eh3d_suite_launcher::project::with_lock;
+    let data = scratch("lock");
+    let list = data.join("project.eh3dlist");
+    let lock = data.join("project.eh3dlist.lock");
+    with_lock(&list, || {
+        let past = std::time::SystemTime::now() - std::time::Duration::from_secs(60);
+        let held = std::fs::OpenOptions::new().write(true).open(&lock).unwrap();
+        held.set_modified(past).unwrap();
+        drop(held);
+        std::thread::sleep(std::time::Duration::from_secs(5));
+        let age = std::fs::metadata(&lock).unwrap().modified().unwrap();
+        assert!(
+            age.elapsed().unwrap_or_default().as_secs() < 30,
+            "not renewed"
+        );
+    })
+    .unwrap();
+    assert!(!lock.exists());
+    with_lock(&list, || std::fs::write(&lock, "another run").unwrap()).unwrap();
+    assert_eq!(std::fs::read_to_string(&lock).unwrap(), "another run");
+}
+
+/// A published version older than the installed one is recognised before it is installed.
+#[test]
+fn going_back_to_an_older_published_version_is_recognised() {
+    let root = scratch("older");
+    let app = releases::find_app(REPO).unwrap();
+    let dir = install::version_dir(&root, app, "0.2.0");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join(program()), b"x").unwrap();
+    assert_eq!(
+        install::later_installed(&root, app, "0.1.0").as_deref(),
+        Some("0.2.0")
+    );
+    assert_eq!(install::later_installed(&root, app, "0.2.0"), None);
+    assert_eq!(install::later_installed(&root, app, "0.3.0"), None);
+}
+
+/// An updater that never ends is stopped at the limit.
+#[test]
+fn an_updater_that_does_not_end_is_stopped() {
+    let data = scratch("hung-updater");
+    let program = data.join(if cfg!(windows) { "hung.cmd" } else { "hung.sh" });
+    let script = if cfg!(windows) {
+        "@ping -n 30 127.0.0.1 >NUL\r\n"
+    } else {
+        "#!/bin/sh\nexec sleep 30\n"
+    };
+    std::fs::write(&program, script).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    let started = std::time::Instant::now();
+    let limit = std::time::Duration::from_secs(1);
+    let why = eh3d_suite_launcher::updater::run_within(&program, REPO, limit).unwrap_err();
+    assert!(why.contains("was stopped"), "{why}");
+    assert!(started.elapsed().as_secs() < 20);
+}
+
 fn published(version: &str) -> Published {
     Published {
         version: version.to_string(),

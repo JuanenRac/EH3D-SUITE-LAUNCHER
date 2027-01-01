@@ -172,6 +172,10 @@ fn run(mut args: Vec<String>) -> Result<(), Fail> {
         return Ok(());
     }
     let cmd = args.remove(0);
+    // a file that cannot be understood is refused by the command that reads it
+    for (line, key) in Settings::load(&data_dir()).unwrap_or_default().ignored {
+        eprintln!("{}", Say::Ignored.say(lang, &[&line.to_string(), &key]));
+    }
     let mut a = Args {
         command: &cmd,
         rest: args,
@@ -554,6 +558,13 @@ fn install_command(mut a: Args) -> Result<(), Fail> {
         let moved = install::set_aside(&root, app, &release.version).map_err(|e| e.to_string())?;
         note_install(lang, Action::Retired, app.repo, &release.version, &moved);
     }
+    // the latest published one may be older than what is here (a release that was withdrawn): going back is said
+    if let Some(here) = install::later_installed(&root, app, &release.version) {
+        println!(
+            "{}",
+            Say::Older.say(lang, &[app.repo, &release.version, &here])
+        );
+    }
     if !yes {
         println!(
             "{}",
@@ -645,7 +656,9 @@ fn update_command(mut a: Args) -> Result<(), Fail> {
     let lang = a.lang;
     let name = a.exactly(1)?[0].clone();
     let config = data_dir().join(CONFIG_FILE).display().to_string();
-    let program = Settings::load(&data_dir())?
+    let settings = Settings::load(&data_dir())?;
+    let limit = std::time::Duration::from_secs(settings.updater_timeout_s);
+    let program = settings
         .updater
         .ok_or_else(|| Say::NoUpdater.say(lang, &[&config]))?;
     let repo = updater::repository(&name)
@@ -655,7 +668,7 @@ fn update_command(mut a: Args) -> Result<(), Fail> {
         println!("{}", Say::UpdatePlan.say(lang, &[&shown, repo]));
         return Err(Fail::Work(Say::NeedYesUpdate.say(lang, &[])));
     }
-    let report = updater::run(&program, repo)?;
+    let report = updater::run_within(&program, repo, limit)?;
     for line in &report.lines {
         println!("{line}");
     }
