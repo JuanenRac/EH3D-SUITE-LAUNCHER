@@ -140,6 +140,8 @@ pub enum Status {
     Checking,
     Checked {
         newer: usize,
+        /// The programs whose latest release could not be asked for.
+        failed: usize,
     },
     Installing {
         name: String,
@@ -228,7 +230,15 @@ impl Status {
             Status::NeedFileName => Msg::NeedFileName.tr(lang).to_string(),
             Status::UpdatesOff(file) => fill(Msg::UpdatesOff.tr(lang), &[file.as_str()]),
             Status::Checking => Msg::Checking.tr(lang).to_string(),
-            Status::Checked { newer } => fill(Msg::CheckDone.tr(lang), &[n(*newer).as_str()]),
+            Status::Checked { newer, failed } => {
+                let found = fill(Msg::CheckDone.tr(lang), &[n(*newer).as_str()]);
+                if *failed == 0 {
+                    found
+                } else {
+                    let not = fill(Msg::CheckFailed.tr(lang), &[n(*failed).as_str()]);
+                    format!("{found}; {not}")
+                }
+            }
             Status::Installing { name } => fill(Msg::Installing.tr(lang), &[name.as_str()]),
             Status::Installed { name, version, dir } => fill(
                 Msg::InstallDone.tr(lang),
@@ -258,6 +268,8 @@ impl Status {
                 | Status::NeedFileName
                 | Status::UpdatesOff(_)
                 | Status::UpdateFailed { .. }
+                // "no new version" means nothing when somebody could not be asked
+                | Status::Checked { failed: 1.., .. }
         )
     }
 }

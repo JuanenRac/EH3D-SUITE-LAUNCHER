@@ -564,6 +564,15 @@ fn a_check_says_what_is_new_and_stops_asking_when_the_network_is_down() {
         .all(|r| matches!(r.published, Err(Failure::Network(_)))));
 }
 
+/// A check that could not ask is not shown as "nothing new".
+#[test]
+fn a_check_that_could_not_ask_is_a_problem_in_the_window() {
+    let mut w = Window::new(scratch("check-failed"));
+    let down = Err(Failure::Network("down".into()));
+    w.finish_check(vec![releases::judge(REPO, None, down, Some(label()))]);
+    assert!(w.status.is_problem(), "{:?}", w.status);
+}
+
 fn published(version: &str) -> Published {
     Published {
         version: version.to_string(),

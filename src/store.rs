@@ -193,7 +193,8 @@ impl Window {
             })
             .collect();
         let newer = rows.iter().filter(|r| r.state == State::Newer).count();
-        self.status = Status::Checked { newer };
+        let failed = rows.iter().filter(|r| r.published.is_err()).count();
+        self.status = Status::Checked { newer, failed };
         self.store.rows = rows;
     }
 

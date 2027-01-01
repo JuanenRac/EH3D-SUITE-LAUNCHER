@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The window tells when a check could not ask:** it no longer shows only "new versions: 0"; the number of programs not checked is said and marked as a problem.
+
 ## [0.1.9] - Project files, installed versions and safer installs
 
 ### Fixed
