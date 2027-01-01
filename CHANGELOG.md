@@ -6,6 +6,7 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- **An updater that hangs is stopped** after `updater_timeout_s` (`launcher.cfg`, one hour by default), and only the end of what it writes is kept.
 - **`install` says when it would go back** to a published version older than the installed one.
 - **A cut unpacking no longer blocks the next one:** a folder that is not there yet is written under a temporary name and renamed when it is complete.
 - **The window warns as it opens an archive that was changed since its folder was written,** not only when the project is verified or a program is started.

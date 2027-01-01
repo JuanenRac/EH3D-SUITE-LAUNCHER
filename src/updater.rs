@@ -7,8 +7,11 @@
 //! else; without that line nothing is offered. The updater keeps its own settings (where updates come from, the signatures it asks for): the launcher passes it only the name
 //! of the project. The caller asks the person first.
 
+use std::io::Read;
 use std::path::Path;
 use std::process::{Command, Stdio};
+use std::sync::mpsc;
+use std::time::{Duration, Instant};
 
 use crate::registry::KNOWN_PROGRAMS;
 use crate::releases::find_app;
@@ -16,6 +19,10 @@ use crate::releases::find_app;
 /// The most lines of the answer that are kept: the last ones say how it ended.
 pub const MAX_LINES: usize = 20;
 const MAX_LINE_CHARS: usize = 300;
+/// How long the updater is waited for unless `updater_timeout_s` says otherwise: it may download and build.
+pub const DEFAULT_TIMEOUT_S: u64 = 3600;
+/// The most bytes of the end of each output that are kept.
+const KEPT_BYTES: usize = 64 * 1024;
 
 /// What the updater told.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -55,21 +62,68 @@ fn last_lines(bytes: &[u8]) -> Vec<String> {
     lines.into_iter().skip(skip).collect()
 }
 
-/// Runs the updater for `repo` and waits for it. It has no input, so a question of its build can not hang on the launcher.
+/// Reads an output as it comes, keeping only its end, and hands it over when it closes.
+fn drain(from: Option<impl Read + Send + 'static>) -> mpsc::Receiver<Vec<u8>> {
+    let (done, kept) = mpsc::channel();
+    std::thread::spawn(move || {
+        let mut end = Vec::new();
+        if let Some(mut from) = from {
+            let mut block = [0u8; 4096];
+            while let Ok(n @ 1..) = from.read(&mut block) {
+                end.extend_from_slice(&block[..n]);
+                if end.len() > 2 * KEPT_BYTES {
+                    end.drain(..end.len() - KEPT_BYTES);
+                }
+            }
+        }
+        let _ = done.send(end);
+    });
+    kept
+}
+
+/// Runs the updater for `repo` and waits for it, at most `DEFAULT_TIMEOUT_S`.
 pub fn run(program: &Path, repo: &str) -> Result<Report, String> {
+    run_within(program, repo, Duration::from_secs(DEFAULT_TIMEOUT_S))
+}
+
+/// Runs the updater for `repo` and waits for it; one that has not ended after `limit` is stopped. It has no input, so a question of its build can not hang on the launcher.
+pub fn run_within(program: &Path, repo: &str, limit: Duration) -> Result<Report, String> {
     if !program.is_absolute() || !program.is_file() {
         return Err(format!("{}: there is no such program", program.display()));
     }
-    let out = Command::new(program)
+    let failed = |e: std::io::Error| format!("{}: {e}", program.display());
+    let mut child = Command::new(program)
         .args(["--cli", "update", repo])
         .stdin(Stdio::null())
-        .output()
-        .map_err(|e| format!("{}: {e}", program.display()))?;
-    let mut all = out.stdout;
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(failed)?;
+    let out = drain(child.stdout.take());
+    let err = drain(child.stderr.take());
+    let started = Instant::now();
+    let status = loop {
+        if let Some(status) = child.try_wait().map_err(failed)? {
+            break status;
+        }
+        if started.elapsed() >= limit {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(format!(
+                "{}: did not end in {} s and was stopped",
+                program.display(),
+                limit.as_secs()
+            ));
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    };
+    // something it started may still hold an output open: it is not waited for for ever
+    let wait = Duration::from_secs(2);
+    let mut all = out.recv_timeout(wait).unwrap_or_default();
     all.push(b'\n');
-    all.extend_from_slice(&out.stderr);
+    all.extend(err.recv_timeout(wait).unwrap_or_default());
     Ok(Report {
-        ok: out.status.success(),
+        ok: status.success(),
         lines: last_lines(&all),
     })
 }

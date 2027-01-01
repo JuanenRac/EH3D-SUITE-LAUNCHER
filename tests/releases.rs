@@ -645,6 +645,33 @@ fn going_back_to_an_older_published_version_is_recognised() {
     assert_eq!(install::later_installed(&root, app, "0.3.0"), None);
 }
 
+/// An updater that never ends is stopped at the limit.
+#[test]
+fn an_updater_that_does_not_end_is_stopped() {
+    let data = scratch("hung-updater");
+    let program = data.join(if cfg!(windows) {
+        "hung.cmd"
+    } else {
+        "hung.sh"
+    });
+    let script = if cfg!(windows) {
+        "@ping -n 30 127.0.0.1 >NUL\r\n"
+    } else {
+        "#!/bin/sh\nexec sleep 30\n"
+    };
+    std::fs::write(&program, script).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    let started = std::time::Instant::now();
+    let limit = std::time::Duration::from_secs(1);
+    let why = eh3d_suite_launcher::updater::run_within(&program, REPO, limit).unwrap_err();
+    assert!(why.contains("was stopped"), "{why}");
+    assert!(started.elapsed().as_secs() < 20);
+}
+
 fn published(version: &str) -> Published {
     Published {
         version: version.to_string(),

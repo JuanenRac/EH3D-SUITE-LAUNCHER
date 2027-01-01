@@ -656,7 +656,9 @@ fn update_command(mut a: Args) -> Result<(), Fail> {
     let lang = a.lang;
     let name = a.exactly(1)?[0].clone();
     let config = data_dir().join(CONFIG_FILE).display().to_string();
-    let program = Settings::load(&data_dir())?
+    let settings = Settings::load(&data_dir())?;
+    let limit = std::time::Duration::from_secs(settings.updater_timeout_s);
+    let program = settings
         .updater
         .ok_or_else(|| Say::NoUpdater.say(lang, &[&config]))?;
     let repo = updater::repository(&name)
@@ -666,7 +668,7 @@ fn update_command(mut a: Args) -> Result<(), Fail> {
         println!("{}", Say::UpdatePlan.say(lang, &[&shown, repo]));
         return Err(Fail::Work(Say::NeedYesUpdate.say(lang, &[])));
     }
-    let report = updater::run(&program, repo)?;
+    let report = updater::run_within(&program, repo, limit)?;
     for line in &report.lines {
         println!("{line}");
     }
