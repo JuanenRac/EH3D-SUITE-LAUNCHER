@@ -11,6 +11,7 @@ use std::fs;
 use std::io::Read;
 use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::Duration;
 
 use crate::releases::{
     self, find_app, is_version, package_stem, App, Channel, Failure, Published, APPS,
@@ -233,6 +234,8 @@ impl Writer<'_> {
             return Err(refused("the package unpacks to too much"));
         }
         self.bytes += n;
+        // on disk before the folder is given its name: a cut of the power leaves no empty program
+        file.sync_all().map_err(disk)?;
         #[cfg(unix)]
         if program {
             use std::os::unix::fs::PermissionsExt;
@@ -305,6 +308,36 @@ pub fn unpack(archive: &Path, zip: bool, stem: &str, out: &Path) -> Result<(), F
 
 static STAGE: AtomicU64 = AtomicU64::new(0);
 
+/// A staging folder that was not written to for this long belongs to a run that was cut.
+const STAGING_ABANDONED: Duration = Duration::from_secs(24 * 60 * 60);
+
+/// Removes the staging folders (`.staging-<process>-<number>`) under `root` that nothing was written to for `older_than`, and says how many. Only folders of this program's
+/// own naming are touched, never a link.
+pub fn clean_staging(root: &Path, older_than: Duration) -> usize {
+    let number = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+    let ours = |name: &str| {
+        name.strip_prefix(".staging-")
+            .and_then(|rest| rest.split_once('-'))
+            .is_some_and(|(process, n)| number(process) && number(n))
+    };
+    fs::read_dir(root)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|e| e.file_name().to_str().is_some_and(ours))
+        .filter(|e| {
+            fs::symlink_metadata(e.path()).is_ok_and(|m| {
+                m.is_dir()
+                    && m.modified()
+                        .ok()
+                        .and_then(|t| t.elapsed().ok())
+                        .is_some_and(|age| age >= older_than)
+            })
+        })
+        .filter(|e| fs::remove_dir_all(e.path()).is_ok())
+        .count()
+}
+
 /// Installs the version of `release` of `app` for the system `label` under `root`. In this order: the signed record of the release, the package and its SHA-256, the
 /// unpacking into a staging folder, and only then one rename to the folder of the version, which must not exist. Any refusal leaves `root` as it was.
 pub fn install(
@@ -330,6 +363,7 @@ pub fn install(
     let package = releases::signed_package(channel, app, release, label)?;
     let disk = |p: &Path, e: std::io::Error| Failure::Disk(format!("{}: {e}", p.display()));
     fs::create_dir_all(root).map_err(|e| disk(root, e))?;
+    clean_staging(root, STAGING_ABANDONED);
     let stage = root.join(format!(
         ".staging-{}-{}",
         std::process::id(),

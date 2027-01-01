@@ -6,6 +6,7 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- **A cut installation leaves less behind:** the unpacked files are flushed to disk before the version folder gets its name, and abandoned staging folders are removed at the next installation.
 - **A key of `launcher.cfg` that nothing reads is told with its line** (in the command line and in the window) instead of being ignored in silence.
 - **The window tells when a check could not ask:** it no longer shows only "new versions: 0"; the number of programs not checked is said and marked as a problem.
 

@@ -591,6 +591,19 @@ fn a_misspelt_key_of_the_settings_file_is_told() {
     );
 }
 
+/// What a cut installation left is removed later; a folder of another name is left alone.
+#[test]
+fn the_staging_folders_of_a_cut_installation_are_removed() {
+    let root = scratch("staging");
+    std::fs::create_dir_all(root.join(".staging-1-0").join("unpacked")).unwrap();
+    std::fs::create_dir_all(root.join(".staging-mine")).unwrap();
+    let hour = std::time::Duration::from_secs(3600);
+    assert_eq!(install::clean_staging(&root, hour), 0);
+    assert_eq!(install::clean_staging(&root, std::time::Duration::ZERO), 1);
+    assert!(!root.join(".staging-1-0").exists());
+    assert!(root.join(".staging-mine").exists());
+}
+
 fn published(version: &str) -> Published {
     Published {
         version: version.to_string(),
