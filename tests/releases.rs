@@ -604,6 +604,31 @@ fn the_staging_folders_of_a_cut_installation_are_removed() {
     assert!(root.join(".staging-mine").exists());
 }
 
+/// A long piece of work keeps its lock fresh, and a lock that another run took over is not removed.
+#[test]
+fn a_lock_is_renewed_and_only_its_owner_removes_it() {
+    use eh3d_suite_launcher::project::with_lock;
+    let data = scratch("lock");
+    let list = data.join("project.eh3dlist");
+    let lock = data.join("project.eh3dlist.lock");
+    with_lock(&list, || {
+        let past = std::time::SystemTime::now() - std::time::Duration::from_secs(60);
+        let held = std::fs::OpenOptions::new().write(true).open(&lock).unwrap();
+        held.set_modified(past).unwrap();
+        drop(held);
+        std::thread::sleep(std::time::Duration::from_secs(5));
+        let age = std::fs::metadata(&lock).unwrap().modified().unwrap();
+        assert!(
+            age.elapsed().unwrap_or_default().as_secs() < 30,
+            "not renewed"
+        );
+    })
+    .unwrap();
+    assert!(!lock.exists());
+    with_lock(&list, || std::fs::write(&lock, "another run").unwrap()).unwrap();
+    assert_eq!(std::fs::read_to_string(&lock).unwrap(), "another run");
+}
+
 fn published(version: &str) -> Published {
     Published {
         version: version.to_string(),

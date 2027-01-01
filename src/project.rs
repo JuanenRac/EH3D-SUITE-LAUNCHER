@@ -165,8 +165,15 @@ pub fn sha256_hex(path: &Path) -> Result<String, String> {
 }
 
 /// Runs `work` while this program holds the lock `file.lock` (a file made with `create_new`, which only one process can do), so that two runs that read a file, change it and write it
-/// back do not lose each other's changes. It waits up to five seconds; a lock older than ten seconds belongs to a run that died and is taken over.
+/// back do not lose each other's changes. It waits up to five seconds; a lock older than ten seconds belongs to a run that died and is taken over. While `work` runs the lock
+/// is renewed, so that a long save is not taken for a dead one, and at the end only the lock that this call made is removed.
 pub fn with_lock<T>(file: &Path, work: impl FnOnce() -> T) -> Result<T, String> {
+    static LOCKS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let token = format!(
+        "{}-{}",
+        std::process::id(),
+        LOCKS.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+    );
     let mut name = file.as_os_str().to_owned();
     name.push(".lock");
     let lock = std::path::PathBuf::from(name);
@@ -177,7 +184,11 @@ pub fn with_lock<T>(file: &Path, work: impl FnOnce() -> T) -> Result<T, String> 
             .create_new(true)
             .open(&lock)
         {
-            Ok(_) => break,
+            Ok(mut made) => {
+                std::io::Write::write_all(&mut made, token.as_bytes())
+                    .map_err(|e| format!("{}: {e}", lock.display()))?;
+                break;
+            }
             // on Windows a lock that another run is removing at that moment answers "access denied" instead of "exists": it is tried again
             Err(e)
                 if matches!(
@@ -203,8 +214,27 @@ pub fn with_lock<T>(file: &Path, work: impl FnOnce() -> T) -> Result<T, String> 
             Err(e) => return Err(format!("{}: {e}", lock.display())),
         }
     }
-    let result = work();
-    let _ = fs::remove_file(&lock);
+    let ours = || fs::read_to_string(&lock).is_ok_and(|held| held == token);
+    let result = std::thread::scope(|scope| {
+        let (done, wait) = std::sync::mpsc::channel::<()>();
+        scope.spawn(move || {
+            let pause = std::time::Duration::from_secs(2);
+            while wait.recv_timeout(pause) == Err(std::sync::mpsc::RecvTimeoutError::Timeout) {
+                if ours() {
+                    let _ = fs::OpenOptions::new()
+                        .write(true)
+                        .open(&lock)
+                        .and_then(|f| f.set_modified(std::time::SystemTime::now()));
+                }
+            }
+        });
+        let result = work();
+        drop(done);
+        result
+    });
+    if ours() {
+        let _ = fs::remove_file(&lock);
+    }
     Ok(result)
 }
 
