@@ -789,6 +789,41 @@ fn install_through_the_window(w: &mut Window, fake: &Fake, have: Option<&str>) {
 }
 
 #[test]
+fn the_window_says_when_the_record_of_installations_cannot_be_written() {
+    let data = scratch("no-record");
+    // a folder where the file of the record should be
+    std::fs::create_dir_all(data.join("installs.txt")).unwrap();
+    let mut w = Window::new(data);
+    w.store.online = true;
+    install_through_the_window(&mut w, &serve(release("0.1.0", Twist::default())), None);
+    assert!(
+        w.details.iter().any(|d| d.contains("installs.txt")),
+        "{:?}",
+        w.details
+    );
+}
+
+#[test]
+fn a_settings_file_that_the_new_version_has_with_other_contents_is_told() {
+    let data = scratch("changed-settings");
+    let (old, new) = (data.join("old"), data.join("new"));
+    std::fs::create_dir_all(&old).unwrap();
+    std::fs::create_dir_all(&new).unwrap();
+    for (name, before, after) in [
+        ("machine.cfg", "speed = 10", "speed = 20"),
+        ("same.ini", "a = 1", "a = 1"),
+        ("README.txt", "old", "new"),
+    ] {
+        std::fs::write(old.join(name), before).unwrap();
+        std::fs::write(new.join(name), after).unwrap();
+    }
+    assert_eq!(
+        eh3d_suite_launcher::install::left_behind(&old, &new),
+        ["machine.cfg"]
+    );
+}
+
+#[test]
 fn a_new_version_says_which_files_of_the_old_folder_it_does_not_have() {
     let data = scratch("left-behind");
     let mut w = Window::new(data.clone());

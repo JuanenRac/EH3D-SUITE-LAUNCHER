@@ -860,6 +860,32 @@ fn the_command_line_refuses_a_layer_from_another_folder_and_a_missing_file() {
 }
 
 #[test]
+fn list_uses_the_workspace_of_the_configuration_file() {
+    let ws = temp("cfg_list");
+    let data = temp("cfg_list_data");
+    manifest(
+        &ws.join("EH3D-TOOLX"),
+        "EH3D-TOOLX",
+        "tool",
+        "user-pc",
+        "0.1.2",
+    );
+    fs::write(
+        data.join("launcher.cfg"),
+        format!("workspace = {}\n", ws.display()),
+    )
+    .unwrap();
+    let list = cli(
+        &[
+            ("EH3D_LAUNCHER_DIR", data.as_path()),
+            ("LC_ALL", Path::new("en")),
+        ],
+        &["list"],
+    );
+    assert!(out(&list).contains("EH3D-TOOLX"), "{}", out(&list));
+}
+
+#[test]
 fn the_command_line_lists_only_desktop_programs_unless_asked_and_launch_explains_why_not() {
     let ws = temp("cli_list");
     let data = temp("cli_list_data");

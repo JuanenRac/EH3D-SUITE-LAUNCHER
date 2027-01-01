@@ -11,6 +11,12 @@ All notable changes to this project are documented here.
 - **EH3D-PHOENIX-3DP is among the known programs:** its new versions are seen and a build of it is launched.
 - **The eight README files no longer offer macOS downloads,** which are not built at present.
 - **The workflows also run for changes of documents** (the tests read them) and build what `Cargo.lock` says (`--locked`).
+- **A work zero of an archive that is not two numbers is refused:** it was read as 0, 0, which the next save wrote. An archive with no work zero still reads as 0, 0.
+- **Opening an archive that fails half way takes back the files it wrote,** so that it can be tried again (a cut of the power can still leave them).
+- **Saving over a project list that is a link writes where the link points** and keeps the link; a link to a file of another kind is refused.
+- **The window says when the record of installations cannot be written.**
+- **`list` uses the `workspace` of `launcher.cfg`** before the folder above.
+- **The note after installing a new version also names the settings files** (`.cfg`, `.ini`, `.conf`) that the new version has with other contents.
 
 ### Added
 

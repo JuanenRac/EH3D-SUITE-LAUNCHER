@@ -480,7 +480,7 @@ pub fn unpack(archive: &Path, dir: &Path) -> Result<(PathBuf, usize), String> {
         .and_then(Value::as_str)
         .unwrap_or("project")
         .to_string();
-    let zero = zero_of(&record);
+    let zero = zero_of(&record).map_err(|e| format!("{}: {e}", archive.display()))?;
     // the name is checked before the first file is written
     let mut project = Project::new(&name)?;
     project.zero = zero;
@@ -525,22 +525,48 @@ pub fn unpack(archive: &Path, dir: &Path) -> Result<(PathBuf, usize), String> {
     let root = dir
         .canonicalize()
         .map_err(|e| format!("{}: {e}", dir.display()))?;
-    for f in &job {
-        let target = root.join(&f.rel);
-        if let Some(parent) = target.parent() {
-            fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
-        }
-        let mut out = fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&target)
-            .map_err(|e| format!("{}: {e}", target.display()))?;
-        out.write_all(&f.bytes)
-            .map_err(|e| format!("{}: {e}", target.display()))?;
-        project.add_layer(&root, &target)?;
-    }
-    project.save(&list)?;
+    let files: Vec<(&str, &[u8])> = job
+        .iter()
+        .map(|f| (f.rel.as_str(), f.bytes.as_slice()))
+        .collect();
+    write_files(&root, &files, &mut project, &list)?;
     Ok((list, job.len()))
+}
+
+/// Writes the files below `root` and then the project list. When one of them fails, the files this call made are removed again, so that the same unpacking can be
+/// repeated. Nothing that was there before is touched: every file is only ever made new.
+fn write_files(
+    root: &Path,
+    files: &[(&str, &[u8])],
+    project: &mut Project,
+    list: &Path,
+) -> Result<(), String> {
+    let mut made = Vec::new();
+    let mut write = || -> Result<(), String> {
+        for (rel, bytes) in files {
+            let target = root.join(rel);
+            if let Some(parent) = target.parent() {
+                fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
+            }
+            let mut out = fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&target)
+                .map_err(|e| format!("{}: {e}", target.display()))?;
+            made.push(target.clone());
+            out.write_all(bytes)
+                .map_err(|e| format!("{}: {e}", target.display()))?;
+            project.add_layer(root, &target)?;
+        }
+        project.save(list)
+    };
+    let written = write();
+    if written.is_err() {
+        for file in &made {
+            let _ = fs::remove_file(file);
+        }
+    }
+    written
 }
 
 /// The extension of the project archive of the suite.
@@ -624,21 +650,24 @@ fn read_archive(archive: &Path) -> Result<(Vec<suite::JobFile>, Value), String> 
     Ok((job, record))
 }
 
-fn zero_of(record: &Value) -> (f64, f64) {
+fn zero_of(record: &Value) -> Result<(f64, f64), String> {
     // `zero` is what the short form of 0.1.4 wrote
     let member = if record.get("zero_piece").is_some() {
         "zero_piece"
     } else {
         "zero"
     };
+    // the origin only when the record holds no zero: one that cannot be read is never taken for (0, 0), which the next save would write
+    let Some(zero) = record.get(member).filter(|v| !v.is_null()) else {
+        return Ok((0.0, 0.0));
+    };
     let coordinate = |key: &str| {
-        record
-            .pointer(&format!("/{member}/{key}"))
+        zero.get(key)
             .and_then(Value::as_f64)
             .filter(|v| v.is_finite())
-            .unwrap_or(0.0)
+            .ok_or_else(|| "the work zero of the job is not two numbers".to_string())
     };
-    (coordinate("x"), coordinate("y"))
+    Ok((coordinate("x")?, coordinate("y")?))
 }
 
 fn write_mark(dir: &Path, archive: &Path, state: &str) -> Result<(), String> {
@@ -733,6 +762,7 @@ pub fn check(archive: &Path) -> Result<Contents, String> {
         return Err(format!("{}: not a file", archive.display()));
     }
     let (job, record) = read_archive(archive)?;
+    let zero = zero_of(&record).map_err(|e| format!("{}: {e}", archive.display()))?;
     Ok(Contents {
         name: record
             .get("name")
@@ -740,7 +770,7 @@ pub fn check(archive: &Path) -> Result<Contents, String> {
             .unwrap_or("project")
             .to_string(),
         files: job.into_iter().map(|f| (f.rel, f.kind)).collect(),
-        zero: zero_of(&record),
+        zero,
     })
 }
 
@@ -782,9 +812,10 @@ pub fn status(archive: &Path) -> Result<Sync, String> {
         .get("name")
         .and_then(Value::as_str)
         .is_some_and(|n| n.trim() != project.name);
+    let zero = zero_of(&record).map_err(|e| format!("{}: {e}", archive.display()))?;
     Ok(Sync {
         archive_changed,
-        unsaved: there != here || name_differs || zero_of(&record) != project.zero,
+        unsaved: there != here || name_differs || zero != project.zero,
     })
 }
 
@@ -1165,6 +1196,22 @@ mod tests {
             Some(real.join("layers").join("gone.gtl"))
         );
         assert!(!is_link(&real));
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn an_unpacking_that_fails_half_way_leaves_no_file_behind() {
+        let base = std::env::temp_dir().join(format!("slch_half_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        fs::create_dir_all(&base).unwrap();
+        let mut project = Project::new("p").unwrap();
+        // the second file needs a folder where the first one is a file
+        let files: [(&str, &[u8]); 2] =
+            [("layers/a.drl", b"M48\n"), ("layers/a.drl/b.drl", b"M48\n")];
+        let list = base.join("project.eh3dlist");
+        assert!(write_files(&base, &files, &mut project, &list).is_err());
+        assert!(!base.join("layers").join("a.drl").exists());
+        assert!(!list.exists());
         let _ = fs::remove_dir_all(&base);
     }
 

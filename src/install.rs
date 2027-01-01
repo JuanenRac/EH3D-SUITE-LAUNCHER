@@ -95,14 +95,24 @@ pub fn set_aside(root: &Path, app: &App, version: &str) -> Result<PathBuf, Failu
     )
 }
 
-/// The files of the folder of the previous version that the new one does not have: what a person put beside the program (the settings of a machine, for one) and that the new
-/// version will not find.
+/// The files of the folder of the previous version that the new one does not have, and the settings files (`.cfg`, `.ini`, `.conf`) that it has with other contents: what
+/// a person put or changed beside the program (the settings of a machine, for one) and that the new version will not read.
 pub fn left_behind(previous: &Path, new: &Path) -> Vec<String> {
     let mut left: Vec<String> = fs::read_dir(previous)
         .into_iter()
         .flatten()
         .flatten()
-        .filter(|e| e.path().is_file() && !new.join(e.file_name()).exists())
+        .filter(|e| {
+            let old = e.path();
+            let there = new.join(e.file_name());
+            let settings = old.extension().is_some_and(|x| {
+                ["cfg", "ini", "conf"]
+                    .iter()
+                    .any(|s| x.eq_ignore_ascii_case(s))
+            });
+            old.is_file()
+                && (!there.exists() || (settings && fs::read(&old).ok() != fs::read(&there).ok()))
+        })
         .map(|e| e.file_name().to_string_lossy().into_owned())
         .collect();
     left.sort();

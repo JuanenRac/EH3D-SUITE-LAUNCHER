@@ -347,6 +347,7 @@ fn list(mut a: Args) -> Result<(), Fail> {
     a.exactly(0)?;
     let ws = ws
         .or_else(|| env::var_os("EH3D_WORKSPACE").map(PathBuf::from))
+        .or_else(|| configured_workspace(&data_dir(), a.lang.code()).ok())
         .unwrap_or_else(|| PathBuf::from(".."));
     let (modules, problems) = discover_with_limit(&ws, max_bytes()?);
     for m in modules.iter().filter(|m| all || m.is_desktop()) {

@@ -280,17 +280,21 @@ impl Window {
         }
     }
 
-    fn note_install(&self, action: Action, repo: &str, version: &str, dir: &Path) {
-        // a record that cannot be written does not undo what was done
-        if !self.ephemeral {
-            let _ = history::add_install(
-                &self.data_dir,
-                action,
-                repo,
-                version,
-                dir,
-                self.settings.max_file_bytes(),
-            );
+    fn note_install(&mut self, action: Action, repo: &str, version: &str, dir: &Path) {
+        if self.ephemeral {
+            return;
+        }
+        let written = history::add_install(
+            &self.data_dir,
+            action,
+            repo,
+            version,
+            dir,
+            self.settings.max_file_bytes(),
+        );
+        // a record that cannot be written does not undo what was done, and the person is told
+        if let Err(e) = written {
+            self.details.push(Say::Note.say(self.lang, &[&e]));
         }
     }
 

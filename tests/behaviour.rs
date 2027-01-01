@@ -34,6 +34,29 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 static COUNTER: AtomicUsize = AtomicUsize::new(0);
 
+#[cfg(unix)]
+#[test]
+fn a_list_that_is_a_link_is_written_through_and_stays_a_link() {
+    use std::os::unix::fs::symlink;
+    let dir = temp("link_write");
+    let shared = dir.join("shared.eh3dlist");
+    let link = dir.join("project.eh3dlist");
+    fs::write(&shared, "old").unwrap();
+    symlink(&shared, &link).unwrap();
+    eh3d_suite_launcher::project::write_atomic(&link, "new").unwrap();
+    assert!(fs::symlink_metadata(&link)
+        .unwrap()
+        .file_type()
+        .is_symlink());
+    assert_eq!(fs::read_to_string(&shared).unwrap(), "new");
+    let notes = dir.join("notes.txt");
+    let other = dir.join("other.eh3dlist");
+    fs::write(&notes, "keep").unwrap();
+    symlink(&notes, &other).unwrap();
+    assert!(eh3d_suite_launcher::project::write_atomic(&other, "new").is_err());
+    assert_eq!(fs::read_to_string(&notes).unwrap(), "keep");
+}
+
 /// A folder of its own for each call, so that tests that run at the same time never share a file.
 fn temp(name: &str) -> PathBuf {
     let n = COUNTER.fetch_add(1, Ordering::SeqCst);
