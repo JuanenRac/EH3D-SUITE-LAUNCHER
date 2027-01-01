@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.1.9] - Project files, installed versions and safer installs
+
 ### Fixed
 
 - **`launch` starts the newest version:** an installed version newer than the build of the workspace wins (the build when both are the same).
