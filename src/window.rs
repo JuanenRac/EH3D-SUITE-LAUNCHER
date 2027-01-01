@@ -586,15 +586,27 @@ impl Window {
     /// Opens a project and puts it at the head of the recent ones. A `.eh3d` archive is unpacked beside itself the first time (`archive::open`) and the list of its folder is worked
     /// on; the archive is what is remembered.
     pub fn open_project(&mut self, file: &Path) -> bool {
-        if archive::is_archive(file) {
-            return match archive::open(file) {
+        let opened = if archive::is_archive(file) {
+            match archive::open(file) {
                 Ok((list, _, _)) => self.open_list(&list, Some(file.to_path_buf())),
                 Err(e) => self.fail(e),
-            };
+            }
+        } else {
+            // a list that is the working folder of an archive is that archive
+            let linked = archive::archive_of(file);
+            self.open_list(file, linked)
+        };
+        // the folder of an archive that was replaced since is said when it is opened, not only when it is verified
+        if opened {
+            let archive = self.project.as_ref().and_then(|p| p.archive.clone());
+            if let Some(a) = archive {
+                if archive::status(&a).is_ok_and(|s| s.archive_changed) {
+                    let why = Problem::ArchiveChanged(a).text(self.lang);
+                    self.fail(why);
+                }
+            }
         }
-        // a list that is the working folder of an archive is that archive
-        let linked = archive::archive_of(file);
-        self.open_list(file, linked)
+        opened
     }
 
     fn open_list(&mut self, file: &Path, archive: Option<PathBuf>) -> bool {

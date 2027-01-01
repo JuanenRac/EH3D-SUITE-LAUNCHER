@@ -6,6 +6,7 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- **The window warns as it opens an archive that was changed since its folder was written,** not only when the project is verified or a program is started.
 - **A long save keeps its lock:** the lock of a project is renewed while its owner works, and a run only removes the lock that it made.
 - **A cut installation leaves less behind:** the unpacked files are flushed to disk before the version folder gets its name, and abandoned staging folders are removed at the next installation.
 - **A key of `launcher.cfg` that nothing reads is told with its line** (in the command line and in the window) instead of being ignored in silence.

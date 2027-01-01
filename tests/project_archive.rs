@@ -164,6 +164,21 @@ fn a_job_that_another_program_changed_is_not_written_over_unless_asked() {
 }
 
 #[test]
+fn the_window_says_when_the_archive_of_the_folder_was_changed_as_it_opens_it() {
+    let (dir, archive) = made("opened_changed");
+    let kit: BranchKit<'_> =
+        eh3d_project::manufacturing::kit("manufacturing", "manufacturing.json", "9.9.9");
+    kit.update(&archive, &Identity::default(), |_, copy| {
+        copy.put("layers/top.gtl", b"theirs".to_vec())
+    })
+    .unwrap();
+    std::fs::create_dir_all(dir.join("data")).unwrap();
+    let mut window = eh3d_suite_launcher::window::Window::new(dir.join("data"));
+    assert!(window.open_project(&archive));
+    assert!(window.status.is_problem(), "{:?}", window.status);
+}
+
+#[test]
 fn a_folder_that_says_nothing_of_its_archive_is_not_saved_and_a_mark_cannot_name_a_path() {
     let (dir, archive) = made("mark");
     let list = dir.join("board_files/project.eh3dlist");
