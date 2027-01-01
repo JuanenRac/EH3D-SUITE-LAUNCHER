@@ -649,11 +649,7 @@ fn going_back_to_an_older_published_version_is_recognised() {
 #[test]
 fn an_updater_that_does_not_end_is_stopped() {
     let data = scratch("hung-updater");
-    let program = data.join(if cfg!(windows) {
-        "hung.cmd"
-    } else {
-        "hung.sh"
-    });
+    let program = data.join(if cfg!(windows) { "hung.cmd" } else { "hung.sh" });
     let script = if cfg!(windows) {
         "@ping -n 30 127.0.0.1 >NUL\r\n"
     } else {
