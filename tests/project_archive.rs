@@ -179,6 +179,22 @@ fn the_window_says_when_the_archive_of_the_folder_was_changed_as_it_opens_it() {
 }
 
 #[test]
+fn the_folder_of_an_archive_gets_its_name_when_it_is_complete() {
+    let (dir, archive) = made("whole_folder");
+    fs::remove_dir_all(dir.join("board_files")).unwrap();
+    // what a killed run leaves does not stop the next one
+    fs::create_dir_all(dir.join("board_files.part-1-0").join("layers")).unwrap();
+    assert!(eh3d_suite_launcher::archive::open(&archive).unwrap().2);
+    assert!(dir.join("board_files/layers/top.gtl").is_file());
+    let parts = fs::read_dir(&dir)
+        .unwrap()
+        .filter_map(Result::ok)
+        .filter(|e| e.file_name().to_string_lossy().contains(".part-"))
+        .count();
+    assert_eq!(parts, 1, "only the one that was left before");
+}
+
+#[test]
 fn a_folder_that_says_nothing_of_its_archive_is_not_saved_and_a_mark_cannot_name_a_path() {
     let (dir, archive) = made("mark");
     let list = dir.join("board_files/project.eh3dlist");
