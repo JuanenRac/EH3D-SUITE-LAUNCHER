@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.2.0] - Safer updates, installs and locks
+
+**Updates and installs:** a hung updater is stopped, a cut unpacking or installation does not block the next one and an older version is announced before it is installed.
+
+**What is told:** archives changed after unpacking, unknown settings and programs that could not be checked.
+
 ### Fixed
 
 - **The register, the scope and the manifest say what the program does:** the call of the updater from the window is listed as done, what is written to disk is complete and the manifest no longer calls the project list `.eh3dproj`.
